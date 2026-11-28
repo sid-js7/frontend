@@ -1,0 +1,268 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * GraxArena design tokens.
+ * Light is the base; .dark overrides the same variables, so components
+ * rarely need dark: variants for colours.
+ */
+:root {
+  --bg: #f5f5f7;
+  --bg-soft: #ececf0;
+  --surface: #ffffff;
+  --surface-2: #f2f2f5;
+  --border: #dedee5;
+  --fg: #0c0c11;
+  --muted: #5d5d6a;
+  --brand: #e3132f;
+  --brand-strong: #b00c23;
+  --brand-soft: rgb(227 19 47 / 0.08);
+  --gold: #b7791f;
+  --up: #0e9b6a;
+  --warn: #b45309;
+  --shadow: 0 1px 0 rgb(0 0 0 / 0.02), 0 18px 40px -24px rgb(12 12 17 / 0.35);
+  --glow: 0 0 0 transparent;
+}
+
+.dark {
+  --bg: #07070a;
+  --bg-soft: #0b0b10;
+  --surface: #111117;
+  --surface-2: #17171f;
+  --border: #25252f;
+  --fg: #f3f3f6;
+  --muted: #9b9ba8;
+  --brand: #ff2d4b;
+  --brand-strong: #d0102e;
+  --brand-soft: rgb(255 45 75 / 0.1);
+  --gold: #ffc23d;
+  --up: #2fe3a0;
+  --warn: #fbbf24;
+  --shadow: 0 1px 0 rgb(255 255 255 / 0.03) inset, 0 24px 60px -30px rgb(0 0 0 / 0.9);
+  --glow: 0 0 40px -8px rgb(255 45 75 / 0.45);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-soft: var(--bg-soft);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--border);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-brand: var(--brand);
+  --color-brand-strong: var(--brand-strong);
+  --color-gold: var(--gold);
+  --color-up: var(--up);
+  --color-warn: var(--warn);
+
+  --font-display: 'Barlow Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Barlow', ui-sans-serif, system-ui, sans-serif;
+
+  --animate-marquee: marquee 40s linear infinite;
+  --animate-blink: blink 1.4s ease-in-out infinite;
+  --animate-float: float 6s ease-in-out infinite;
+  --animate-sheen: sheen 3.5s ease-in-out infinite;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    @apply bg-bg font-sans text-fg antialiased;
+    transition:
+      background-color 0.3s ease,
+      color 0.3s ease;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-display font-bold tracking-tight uppercase;
+  }
+  ::selection {
+    background: var(--brand);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  /* Small red corner ticks on panels */
+  .hud {
+    position: relative;
+  }
+  .hud::before,
+  .hud::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--brand);
+    pointer-events: none;
+  }
+  .hud::before {
+    top: -1px;
+    left: -1px;
+    border-right: 0;
+    border-bottom: 0;
+  }
+  .hud::after {
+    right: -1px;
+    bottom: -1px;
+    border-top: 0;
+    border-left: 0;
+  }
+
+  /* Angled corners (buttons, badges) */
+  .cut {
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .cut-sm {
+    clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+  }
+
+  /* Fine diagonal texture for red panels */
+  .stripes {
+    background-image: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.08) 0 1px, transparent 1px 10px);
+  }
+
+  .bg-grid {
+    background-image:
+      linear-gradient(color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in oklab, var(--border) 55%, transparent) 1px, transparent 1px);
+    background-size: 64px 64px;
+  }
+
+  .outline-text {
+    -webkit-text-stroke: 1.5px var(--outline-color, var(--fg));
+    color: transparent;
+  }
+
+  /* Card depth (name kept for existing admin components) */
+  .shadow-ink {
+    box-shadow: var(--shadow), var(--glow);
+  }
+
+  .card {
+    @apply border border-line bg-surface;
+    box-shadow: var(--shadow);
+  }
+
+  .brand-gradient {
+    background: linear-gradient(120deg, var(--brand) 0%, var(--brand-strong) 60%, #6d0716 100%);
+  }
+
+  .text-brand-gradient {
+    background: linear-gradient(100deg, var(--brand), #ff7a3d 60%, var(--brand));
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .thin-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .prose-legal h2 {
+    @apply mt-12 mb-3 text-3xl leading-none text-fg sm:text-4xl;
+  }
+  .prose-legal p {
+    @apply mb-4 leading-relaxed text-muted;
+  }
+  .prose-legal ul {
+    @apply mb-4 list-none space-y-2 pl-0;
+  }
+  .prose-legal li {
+    @apply relative pl-6 leading-relaxed text-muted;
+  }
+  .prose-legal li::before {
+    content: '';
+    @apply absolute top-[0.6em] left-0 h-2 w-2 rotate-45 bg-brand;
+  }
+}
+
+/*
+ * Scroll reveal. Elements are only hidden when JS has added `motion`
+ * to <html> (see public/theme-init.js), and useReveal adds `.in`
+ * when they enter the viewport. A safety timer reveals anything left over,
+ * so content can never stay invisible.
+ * Use it on wrappers: it owns opacity/transform/clip-path/transition of that element.
+ *
+ * Never offset an element horizontally here: a translateX'd element still counts
+ * toward the page's scroll width, so a not-yet-revealed element would widen the
+ * page and leave a blank strip on the right. Side reveals use clip-path instead,
+ * which hides part of the element without moving its box.
+ */
+html.motion [data-reveal] {
+  opacity: 0;
+  transform: translateY(28px);
+  transition:
+    opacity 0.7s ease,
+    transform 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    clip-path 0.8s cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: var(--d, 0s);
+}
+html.motion [data-reveal='left'] {
+  transform: none;
+  clip-path: inset(0 100% 0 0);
+}
+html.motion [data-reveal='right'] {
+  transform: none;
+  clip-path: inset(0 0 0 100%);
+}
+html.motion [data-reveal='scale'] {
+  transform: scale(0.94);
+}
+/* Expand the clip far past the box (not `none`, so the wipe can interpolate). */
+html.motion [data-reveal='left'].in,
+html.motion [data-reveal='right'].in {
+  clip-path: inset(-100vh -100vw);
+}
+html.motion [data-reveal].in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@keyframes blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes float {
+  50% {
+    transform: translateY(-10px);
+  }
+}
+@keyframes sheen {
+  0%,
+  60% {
+    transform: translateX(0) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(500%) skewX(-20deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
