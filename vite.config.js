@@ -58,7 +58,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
 
   return {
-    plugins: [react(), tailwindcss(), cspPlugin(originOf(env.VITE_API_BASE_URL))],
+    plugins: [react(), tailwindcss(), cspPlugin(originOf(env.VITE_API_URL || env.VITE_API_BASE_URL))],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))
