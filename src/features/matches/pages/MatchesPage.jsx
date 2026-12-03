@@ -1,7 +1,9 @@
 import { ChevronRight, Plus, Swords } from 'lucide-react';
-import { useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 
+import Flash from '@/features/admin/components/Flash';
+import { toFlash } from '@/features/admin/utils/flash';
 import Pagination from '@/features/admin/components/Pagination';
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
 import Button from '@/shared/components/ui/Button';
@@ -9,19 +11,24 @@ import { SITE } from '@/shared/config/site.config';
 
 import { useListMatchesQuery } from '../api/matchesApi';
 import StatusBadge, { SlotsBar } from '../components/StatusBadge';
-import { STATUS, STATUS_FILTERS } from '../config/match.config';
+import { GAMES, STATUS, STATUS_FILTERS } from '../config/match.config';
 import { formatINR, formatShort, matchSummary } from '../utils/format';
 
 const PAGE_SIZE = 15;
+const GAME_VALUES = GAMES.map((g) => g.value);
 
 export default function MatchesPage() {
   const [params, setParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const status = STATUS[params.get('status')] ? params.get('status') : '';
+  const game = GAME_VALUES.includes(params.get('game')) ? params.get('game') : '';
   const page = Math.max(1, Number.parseInt(params.get('page'), 10) || 1);
+  const [flash, setFlash] = useState(() => toFlash(location.state?.flash));
 
   // Light polling keeps slot counts fresh while the tab is in view.
   const { data, error, isLoading, isFetching, refetch } = useListMatchesQuery(
-    { page, limit: PAGE_SIZE, status },
+    { page, limit: PAGE_SIZE, status, game },
     { pollingInterval: 30_000, skipPollingIfUnfocused: true }
   );
   const items = data?.items ?? [];
@@ -30,11 +37,18 @@ export default function MatchesPage() {
     document.title = `Matches — ${SITE.name} Admin`;
   }, []);
 
+  // Consume the one-time flash (e.g. after a delete) so a refresh doesn't repeat it.
+  useEffect(() => {
+    if (location.state?.flash) navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
+  }, [location, navigate]);
+
   const go = (next) => {
     const p = new URLSearchParams();
     const s = next.status ?? status;
+    const g = next.game ?? game;
     const pg = next.page ?? 1;
     if (s) p.set('status', s);
+    if (g) p.set('game', g);
     if (pg > 1) p.set('page', String(pg));
     setParams(p);
   };
@@ -47,10 +61,30 @@ export default function MatchesPage() {
           <h1 className="text-5xl leading-[0.9] sm:text-6xl">Matches</h1>
           <p className="mt-2 text-sm text-muted">Create lobbies, start them with room details and move them to results.</p>
         </div>
-        <Button to="/admin/matches/new">
-          <Plus size={18} /> New match
-        </Button>
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <label htmlFor="game-filter" className="sr-only">
+            Game
+          </label>
+          <select
+            id="game-filter"
+            value={game}
+            onChange={(e) => go({ game: e.target.value, page: 1 })}
+            className="h-11 min-w-0 flex-1 border border-line bg-bg px-3 font-display text-sm font-bold tracking-wide uppercase focus:border-brand focus:outline-none sm:flex-none"
+          >
+            <option value="">All games</option>
+            {GAMES.map((g) => (
+              <option key={g.value} value={g.value}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+          <Button to="/admin/matches/new">
+            <Plus size={18} /> New match
+          </Button>
+        </div>
       </div>
+
+      <Flash flash={flash} onDismiss={() => setFlash(null)} />
 
       {/* Status filter: scrolls sideways on narrow screens instead of wrapping. */}
       {/* Baseline drawn as an inset shadow so the active underline sits on it without overflowing. */}

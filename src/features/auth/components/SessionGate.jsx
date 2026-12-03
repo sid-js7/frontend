@@ -5,6 +5,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import PageLoader from '@/shared/components/PageLoader';
 
 import { bootstrapSession, selectAuth } from '../authSlice';
+import { onSignedInElsewhere } from '../services/session';
 
 /**
  * Restores the session from the refresh cookie once, then renders children
@@ -17,6 +18,9 @@ export default function SessionGate({ children }) {
   useEffect(() => {
     if (auth.status === 'idle') dispatch(bootstrapSession());
   }, [auth.status, dispatch]);
+
+  // Signed in from another tab: pick the session up from the shared cookie.
+  useEffect(() => onSignedInElsewhere(() => dispatch(bootstrapSession({ force: true }))), [dispatch]);
 
   if (auth.status === 'idle' || auth.status === 'checking') {
     return <PageLoader label="Securing session" className="min-h-screen bg-bg" />;

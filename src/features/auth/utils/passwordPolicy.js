@@ -1,6 +1,7 @@
 /**
- * Mirrors the backend policy (backend/src/utils/password.util.js) so users get
- * instant feedback. The server still enforces it.
+ * Mirrors the backend policy (backend/src/services/password.service.js →
+ * assertPolicy, ADMIN_AUTH_CONFIG) so users get instant feedback. The server
+ * still enforces it.
  */
 export const PASSWORD_MIN_LENGTH = 12;
 export const PASSWORD_MAX_BYTES = 72;
@@ -33,3 +34,26 @@ export function passwordScore(password) {
 }
 
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+/** Reset links carry 32 random bytes as base64url (backend resetPasswordSchema). */
+export const RESET_TOKEN_REGEX = /^[A-Za-z0-9_-]{43}$/;
+
+/** Emailed temporary passwords stop working after this (ADMIN_AUTH_CONFIG.TEMP_PASSWORD_TTL_HOURS). */
+export const TEMP_PASSWORD_TTL_HOURS = 48;
+
+/** Client-side checks for a new password + confirmation (the server re-checks the policy). */
+export function validateNewPassword({ newPassword, confirmPassword }, email) {
+  const errors = {};
+  if (!newPassword) errors.newPassword = 'Choose a new password.';
+  else if (!passwordChecks(newPassword, email).every((c) => c.ok))
+    errors.newPassword = 'The new password does not meet every requirement below.';
+  if (confirmPassword !== newPassword) errors.confirmPassword = 'Passwords do not match.';
+  return errors;
+}
+
+/** "Password <problem>." lines from the backend's policy error details. */
+export const policyProblems = (error) =>
+  (error?.details ?? [])
+    .map((d) => d?.message)
+    .filter((m) => typeof m === 'string')
+    .map((m) => `Password ${m}.`);

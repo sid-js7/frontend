@@ -1,7 +1,8 @@
 /**
  * Match rules mirrored from the backend (constants.config.js → MATCH_CONFIG,
- * MATCH_SLOT_CONFIG and match.schema.js). The backend stays the authority;
- * these only shape the form so admins can't build an invalid combination.
+ * MATCH_SLOT_CONFIG, match.schema.js and MatchService #resolveSetup). The
+ * backend stays the authority; these only shape the form so admins can't
+ * build an invalid combination.
  */
 
 export const GAMES = [
@@ -59,13 +60,19 @@ const SLOTS = {
 export const modesFor = (game) => Object.keys(RULES[game] ?? {});
 export const mapsFor = (game, mode) => RULES[game]?.[mode] ?? [];
 
-/** Arena and Clash Squad are always two squads facing off. */
+/** Arena and Clash Squad are always one team against another (MATCH_CONFIG.HEAD_TO_HEAD_SLOTS). */
 export const isTeamVsTeam = (mode) => mode === 'arena' || mode === 'clash_squad';
+export const HEAD_TO_HEAD_SLOTS = 2;
 
 export function slotsFor({ mode, map, teamFormat }) {
-  if (isTeamVsTeam(mode)) return 2;
+  if (isTeamVsTeam(mode)) return HEAD_TO_HEAD_SLOTS;
   return SLOTS[map]?.[teamFormat] ?? 0;
 }
+
+export const PERSPECTIVES = [
+  { value: 'tpp', label: 'TPP' },
+  { value: 'fpp', label: 'FPP' }
+];
 
 export const REWARD_TYPES = [
   { value: 'cash', label: 'Cash' },
@@ -74,8 +81,24 @@ export const REWARD_TYPES = [
 ];
 
 /**
- * Status display + what an admin can do next (backend lifecycle:
- * open → live → processing → completed, or open → cancelled).
+ * Fields the backend freezes once any team has registered
+ * (MatchService #LOCKED_AFTER_REGISTRATION). Title, schedule and required
+ * slots stay editable while the match is open.
+ */
+export const LOCKED_AFTER_REGISTRATION = [
+  'game',
+  'mode',
+  'map',
+  'teamFormat',
+  'perspective',
+  'entryFee',
+  'maxBonusPercent',
+  'reward'
+];
+
+/**
+ * Status display (backend lifecycle: open → live → processing → completed,
+ * or open / live → cancelled with every entry fee refunded).
  */
 export const STATUS = {
   open: { label: 'Open', tone: 'up' },
@@ -96,5 +119,20 @@ export const STATUS_FILTERS = [
 
 /** Statuses in which room details exist and can be re-sent. */
 export const ROOM_STATUSES = ['live', 'processing', 'completed'];
+/** Cancelling refunds every team (MatchService #CANCELLABLE_STATUSES). */
+export const CANCELLABLE_STATUSES = ['open', 'live'];
+/**
+ * One team can be cancelled (and refunded) before room details are shared,
+ * or when it was left active in an already-cancelled match
+ * (MatchService #REGISTRATION_CANCELLABLE_STATUSES).
+ */
+export const TEAM_CANCELLABLE_STATUSES = ['open', 'cancelled'];
+/** Only matches nobody ever registered for (MatchService #DELETABLE_STATUSES). */
+export const DELETABLE_STATUSES = ['open', 'cancelled'];
 
-export const TITLE_MAX = 80;
+// MATCH_CONFIG / match.schema limits.
+export const TITLE_MAX = 120;
+export const ROOM_DETAIL_MAX = 50;
+export const CANCEL_REASON_MAX = 300;
+export const MAX_REWARDS = 100;
+export const MAX_PAISE = 100_000_000; // ₹10,00,000 per amount (match.schema paiseSchema)

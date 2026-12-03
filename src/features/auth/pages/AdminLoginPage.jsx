@@ -1,6 +1,6 @@
 import { ArrowRight, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
@@ -12,11 +12,13 @@ import FormAlert from '../components/FormAlert';
 import PasswordField from '../components/PasswordField';
 import TextField from '../components/TextField';
 import { EMAIL_REGEX } from '../utils/passwordPolicy';
+import { ADMIN_FORGOT_PASSWORD } from '../utils/redirect';
 
 const NOTICES = {
   expired: 'Your session expired. Please sign in again.',
   'signed-out': 'You have been signed out.',
-  'signed-out-elsewhere': 'You were signed out from another tab.'
+  'signed-out-elsewhere': 'You were signed out from another tab.',
+  'password-reset': 'Password updated and every device signed out. Sign in with your new password.'
 };
 
 function validate({ email, password }) {
@@ -26,11 +28,15 @@ function validate({ email, password }) {
   return errors;
 }
 
+/**
+ * Titles per backend outcome; the text is always the server's own message
+ * (wrong credentials, lockout minutes, disabled account, expired temporary
+ * password…), which the backend keeps deliberately non-revealing.
+ */
 function messageFor(error) {
   if (!error) return null;
   if (error.status === 0) return { title: 'Server unreachable', text: error.message };
-  if (error.status === 401) return { title: 'Sign-in failed', text: 'Incorrect email or password.' };
-  if (error.status === 429) return { title: 'Account temporarily locked', text: error.message };
+  if (error.status === 429) return { title: 'Too many attempts', text: error.message };
   if (error.status === 403) return { title: 'Access denied', text: error.message };
   return { title: 'Sign-in failed', text: error.message };
 }
@@ -109,6 +115,14 @@ export default function AdminLoginPage() {
 
           <PasswordField
             id="admin-password"
+            action={
+              <Link
+                to={ADMIN_FORGOT_PASSWORD}
+                className="text-sm text-muted underline-offset-4 transition-colors hover:text-brand hover:underline"
+              >
+                Forgot password?
+              </Link>
+            }
             name="password"
             label="Password"
             autoComplete="current-password"
@@ -132,7 +146,8 @@ export default function AdminLoginPage() {
         </form>
 
         <p className="mt-6 border-t border-line pt-5 text-xs leading-relaxed text-muted">
-          Forgot your password or locked out? Ask a super admin to reset it. There is no self sign-up.
+          Accounts are created by a super admin — there is no self sign-up. New staff get a temporary password by email; it
+          expires after 48 hours. Lost or expired password? Use “Forgot password?” above.
         </p>
       </div>
     </AuthShell>

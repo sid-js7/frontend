@@ -7,32 +7,41 @@ import {
   Eye,
   EyeOff,
   Gift,
+  History,
   Hourglass,
   KeyRound,
   ListOrdered,
   Pencil,
   Play,
-  Vault,
-  X
+  Trash2,
+  Trophy,
+  Vault
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 
+import Flash from '@/features/admin/components/Flash';
+import { toFlash } from '@/features/admin/utils/flash';
 import Panel from '@/features/admin/components/Panel';
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
+import { useGetLeaderboardQuery } from '@/features/leaderboard/api/leaderboardApi';
+import { unpaidWinnersOf } from '@/features/leaderboard/utils/leaderboard.util';
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
 
-import { isObjectId, useGetMatchQuery } from '../api/matchesApi';
+import { isObjectId, useGetMatchQuery, useListRegistrationsQuery } from '../api/matchesApi';
 import {
-  ConfirmActionDialog,
-  EditMatchDialog,
+  CancelMatchDialog,
+  CompleteDialog,
+  DeleteMatchDialog,
+  ProcessingDialog,
+  CancelTeamDialog,
   ResendRoomDialog,
   StartMatchDialog
 } from '../components/MatchDialogs';
 import RegistrationsPanel from '../components/RegistrationsPanel';
 import StatusBadge, { SlotsBar } from '../components/StatusBadge';
-import { REWARD_TYPES, ROOM_STATUSES } from '../config/match.config';
+import { CANCELLABLE_STATUSES, DELETABLE_STATUSES, REWARD_TYPES, ROOM_STATUSES, TEAM_CANCELLABLE_STATUSES } from '../config/match.config';
 import { formatDateTime, formatINR, matchSummary, relative } from '../utils/format';
 
 const TYPE_LABEL = Object.fromEntries(REWARD_TYPES.map((t) => [t.value, t.label]));
@@ -43,11 +52,20 @@ export default function MatchDetailPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { data: match, error, isLoading, refetch } = useGetMatchQuery(matchId, { skip: !valid });
+  const s = match?.status;
 
-  // Dialog in view: 'start' | 'edit' | 'processing' | 'complete' | 'cancel' | 'resend'
+  // Completing needs every winner paid: read the board while processing.
+  const boardQ = useGetLeaderboardQuery(matchId, { skip: !valid || s !== 'processing' });
+  const unpaidWinners = s === 'processing' && boardQ.data ? unpaidWinnersOf(boardQ.data).length : null;
+
+  // Delete is only possible if nobody ever registered (refunded entries count).
+  const mayDelete = DELETABLE_STATUSES.includes(s) && match?.filledSlots === 0;
+  const regsQ = useListRegistrationsQuery({ matchId, page: 1, limit: 1 }, { skip: !valid || !mayDelete });
+  const canDelete = mayDelete && regsQ.isSuccess && (regsQ.data?.pagination?.totalDocs ?? 0) === 0;
+
+  // Dialog in view: { type, registrationIds?, registration?, clear? }
   const [dialog, setDialog] = useState(null);
-  const [resendIds, setResendIds] = useState({ ids: [], done: null });
-  const [flash, setFlash] = useState(() => location.state?.flash ?? null);
+  const [flash, setFlash] = useState(() => toFlash(location.state?.flash));
 
   // Consume the one-time flash so a refresh doesn't show it again.
   useEffect(() => {
@@ -59,11 +77,10 @@ export default function MatchDetailPage() {
   }, [match?.title]);
 
   const close = () => setDialog(null);
-  const done = (message) => {
+  const done = (next) => {
+    dialog?.clear?.(); // clears the selection after a resend
     setDialog(null);
-    resendIds.done?.(); // clears the selection after a resend
-    setResendIds({ ids: [], done: null });
-    if (message) setFlash(message);
+    if (next) setFlash(next);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -72,7 +89,7 @@ export default function MatchDetailPage() {
       <div className="hud border border-line bg-surface">
         <EmptyState
           title="Match not found"
-          text="It may have been removed, or the link is wrong."
+          text="It may have been deleted, or the link is wrong."
           action={
             <Button to="/admin/matches" size="sm" variant="outline">
               <ArrowLeft size={16} /> All matches
@@ -85,10 +102,10 @@ export default function MatchDetailPage() {
   if (isLoading) return <LoadingState label="Loading match" />;
   if (error || !match) return <ErrorState error={error} onRetry={refetch} className="hud border border-line bg-surface" />;
 
-  const s = match.status;
   const hasRoom = ROOM_STATUSES.includes(s);
   const placements = (match.reward ?? []).filter((r) => r.basis === 'placement').sort((a, b) => a.rank - b.rank);
-  const kill = (match.reward ?? []).find((r) => r.basis === 'kill');
+  const kills = (match.reward ?? []).filter((r) => r.basis === 'kill');
+  const needed = Math.max(0, match.requiredSlot - match.filledSlots);
 
   return (
     <div className="space-y-5">
@@ -96,15 +113,7 @@ export default function MatchDetailPage() {
         <ArrowLeft size={15} /> All matches
       </Link>
 
-      {flash && (
-        <div role="status" className="flex items-start gap-3 border border-up/40 bg-up/10 px-4 py-3 text-sm">
-          <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-up" />
-          <p className="min-w-0 flex-1 text-fg">{flash}</p>
-          <button type="button" onClick={() => setFlash(null)} aria-label="Dismiss" className="shrink-0 text-muted hover:text-fg">
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      <Flash flash={flash} onDismiss={() => setFlash(null)} />
 
       {/* Header */}
       <section className="hud border border-line bg-surface p-5 sm:p-6">
@@ -121,37 +130,65 @@ export default function MatchDetailPage() {
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap">
             {s === 'open' && (
               <>
-                <Button onClick={() => setDialog('start')}>
+                <Button onClick={() => setDialog({ type: 'start' })}>
                   <Play size={18} /> Start match
                 </Button>
-                <Button variant="outline" onClick={() => setDialog('edit')}>
+                <Button to={`/admin/matches/${match._id}/edit`} variant="outline">
                   <Pencil size={16} /> Edit
-                </Button>
-                <Button variant="outline" onClick={() => setDialog('cancel')}>
-                  <Ban size={16} /> Cancel
                 </Button>
               </>
             )}
             {s === 'live' && (
-              <Button onClick={() => setDialog('processing')}>
+              <Button onClick={() => setDialog({ type: 'processing' })}>
                 <Hourglass size={18} /> Mark processing
               </Button>
             )}
             {s === 'processing' && (
-              <Button onClick={() => setDialog('complete')}>
-                <CheckCheck size={18} /> Mark completed
-              </Button>
+              <>
+                <Button to={`/admin/leaderboard/${match._id}`}>
+                  <Trophy size={18} /> Results & payouts
+                </Button>
+                <Button variant="outline" onClick={() => setDialog({ type: 'complete' })}>
+                  <CheckCheck size={16} /> Complete
+                </Button>
+              </>
             )}
-            {hasRoom && (
+            {(s === 'live' || s === 'completed') && (
               <Button to={`/admin/leaderboard/${match._id}`} variant="outline">
                 <ListOrdered size={16} /> Leaderboard
+              </Button>
+            )}
+            {CANCELLABLE_STATUSES.includes(s) && (
+              <Button variant="outline" onClick={() => setDialog({ type: 'cancel' })}>
+                <Ban size={16} /> Cancel
+              </Button>
+            )}
+            {canDelete && (
+              <Button variant="outline" onClick={() => setDialog({ type: 'delete' })}>
+                <Trash2 size={16} /> Delete
               </Button>
             )}
           </div>
         </div>
 
+        {s === 'processing' && unpaidWinners > 0 && (
+          <p className="mt-5 border-l-2 border-warn bg-warn/10 px-3 py-2 text-sm text-fg/85">
+            {unpaidWinners} winning team{unpaidWinners === 1 ? ' is' : 's are'} waiting to be paid. Pay them from Results &amp;
+            payouts, then complete the match.
+          </p>
+        )}
+        {s === 'cancelled' && match.cancelReason && (
+          <p className="mt-5 border-l-2 border-line bg-surface-2 px-3 py-2 text-sm break-words text-fg/85">
+            <span className="font-semibold">Cancelled:</span> {match.cancelReason}
+          </p>
+        )}
+
         <dl className="mt-6 grid grid-cols-2 gap-px border border-line bg-line sm:grid-cols-3 xl:grid-cols-6">
-          <Tile label="Slots" className="col-span-2 sm:col-span-1">
+          <Tile
+            label="Slots"
+            className="col-span-2 sm:col-span-1"
+            sub={s === 'open' ? (needed ? `${needed} more to start` : 'Ready to start') : null}
+          >
             <SlotsBar filled={match.filledSlots} total={match.totalSlots} className="mt-1" />
           </Tile>
           <Tile label="Entry fee">{match.entryFee ? formatINR(match.entryFee) : 'Free'}</Tile>
@@ -173,12 +210,12 @@ export default function MatchDetailPage() {
           {hasRoom && <RoomPanel room={match.roomDetails} />}
 
           <Panel title="Prizes" icon={Gift} bodyClassName="">
-            {placements.length === 0 && !kill ? (
+            {placements.length === 0 && kills.length === 0 ? (
               <p className="px-5 py-6 text-sm text-muted">No prizes were set for this match.</p>
             ) : (
               <ul className="divide-y divide-line">
                 {placements.map((r) => (
-                  <li key={r.rank} className="flex items-center gap-3 px-5 py-3">
+                  <li key={`${r.rank}:${r.rewardType}`} className="flex items-center gap-3 px-5 py-3">
                     <span
                       className={`grid h-8 w-8 shrink-0 -skew-x-6 place-items-center font-display text-base font-bold ${
                         r.rank === 1 ? 'bg-gold text-black' : 'bg-surface-2 text-muted'
@@ -190,26 +227,33 @@ export default function MatchDetailPage() {
                     <span className="font-semibold tabular-nums">{formatINR(r.amount)}</span>
                   </li>
                 ))}
-                {kill && (
-                  <li className="flex items-center gap-3 px-5 py-3">
+                {kills.map((k) => (
+                  <li key={`kill:${k.rewardType}`} className="flex items-center gap-3 px-5 py-3">
                     <span className="grid h-8 shrink-0 -skew-x-6 place-items-center bg-brand/10 px-2 font-display text-xs font-bold tracking-wider text-brand uppercase">
                       Kill
                     </span>
-                    <span className="flex-1 text-sm text-muted">{TYPE_LABEL[kill.rewardType] ?? kill.rewardType} per kill</span>
-                    <span className="font-semibold tabular-nums">{formatINR(kill.amount)}</span>
+                    <span className="flex-1 text-sm text-muted">{TYPE_LABEL[k.rewardType] ?? k.rewardType} per kill</span>
+                    <span className="font-semibold tabular-nums">{formatINR(k.amount)}</span>
                   </li>
-                )}
+                ))}
               </ul>
             )}
           </Panel>
 
           <Panel title="Match escrow" icon={Vault}>
             <dl className="space-y-2 text-sm">
-              <EscrowRow label="Balance" value={match.wallet?.balance} strong />
-              <EscrowRow label="Paid in" value={match.wallet?.credit} />
-              <EscrowRow label="Paid out" value={match.wallet?.debit} />
+              <EscrowRow label="Held now" value={match.wallet?.balance} strong />
+              <EscrowRow label={match.entryFee ? 'Paid in (fees)' : 'Paid in (funding)'} value={match.wallet?.credit} />
+              <EscrowRow label="Paid out (winnings, refunds)" value={match.wallet?.debit} />
             </dl>
+            <p className="mt-3 text-xs text-muted">
+              {match.entryFee
+                ? 'Winnings can only be paid from what this match holds.'
+                : 'Free match: funded by the platform when it starts.'}
+            </p>
           </Panel>
+
+          <Timeline match={match} />
         </div>
 
         <div className="min-w-0 xl:order-1">
@@ -217,22 +261,34 @@ export default function MatchDetailPage() {
             key={match._id}
             matchId={match._id}
             canResend={hasRoom && Boolean(match.roomDetails?.id)}
-            onResend={(ids, clear) => {
-              setResendIds({ ids, done: clear });
-              setDialog('resend');
-            }}
+            onResend={(registrationIds, clear) => setDialog({ type: 'resend', registrationIds, clear })}
+            matchStatus={s}
+            canCancelTeam={TEAM_CANCELLABLE_STATUSES.includes(s)}
+            onCancelTeam={(registration) => setDialog({ type: 'cancel-team', registration })}
           />
         </div>
       </div>
 
       {/* Dialogs mount only while open, so each opens with fresh state. */}
-      {dialog === 'start' && <StartMatchDialog open match={match} onClose={close} onDone={done} />}
-      {dialog === 'edit' && <EditMatchDialog open match={match} onClose={close} onDone={done} />}
-      {['processing', 'complete', 'cancel'].includes(dialog) && (
-        <ConfirmActionDialog key={dialog} open action={dialog} match={match} onClose={close} onDone={done} />
+      {dialog?.type === 'start' && <StartMatchDialog open match={match} onClose={close} onDone={done} />}
+      {dialog?.type === 'processing' && <ProcessingDialog open match={match} onClose={close} onDone={done} />}
+      {dialog?.type === 'complete' && (
+        <CompleteDialog open match={match} unpaidWinners={unpaidWinners} onClose={close} onDone={done} />
       )}
-      {dialog === 'resend' && (
-        <ResendRoomDialog open match={match} registrationIds={resendIds.ids} onClose={close} onDone={done} />
+      {dialog?.type === 'cancel' && <CancelMatchDialog open match={match} onClose={close} onDone={done} />}
+      {dialog?.type === 'delete' && (
+        <DeleteMatchDialog
+          open
+          match={match}
+          onClose={close}
+          onDone={(next) => navigate('/admin/matches', { replace: true, state: { flash: next } })}
+        />
+      )}
+      {dialog?.type === 'cancel-team' && (
+        <CancelTeamDialog open match={match} registration={dialog.registration} onClose={close} onDone={done} />
+      )}
+      {dialog?.type === 'resend' && (
+        <ResendRoomDialog open match={match} registrationIds={dialog.registrationIds} onClose={close} onDone={done} />
       )}
     </div>
   );
@@ -256,6 +312,32 @@ function EscrowRow({ label, value, strong = false }) {
         {formatINR(value)}
       </dd>
     </div>
+  );
+}
+
+/** When each lifecycle step happened. */
+function Timeline({ match }) {
+  const steps = [
+    { label: 'Created', at: match.createdAt },
+    { label: 'Went live', at: match.startedAt },
+    { label: 'Results started', at: match.processingAt },
+    { label: 'Completed', at: match.completedAt },
+    { label: 'Cancelled', at: match.cancelledAt, bad: true }
+  ].filter((x) => x.at);
+  return (
+    <Panel title="History" icon={History}>
+      <ol className="space-y-2.5 text-sm">
+        {steps.map((x) => (
+          <li key={x.label} className="flex items-baseline justify-between gap-3">
+            <span className={`flex items-center gap-2 ${x.bad ? 'text-brand' : 'text-fg'}`}>
+              <span className={`h-1.5 w-1.5 shrink-0 ${x.bad ? 'bg-brand' : 'bg-up'}`} />
+              {x.label}
+            </span>
+            <span className="text-right text-muted tabular-nums">{formatDateTime(x.at)}</span>
+          </li>
+        ))}
+      </ol>
+    </Panel>
   );
 }
 

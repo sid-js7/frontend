@@ -19,10 +19,14 @@ const initialState = {
   endedReason: null
 };
 
-/** Restores a session from the refresh cookie (page load / new tab). */
+/**
+ * Restores a session from the refresh cookie (page load / new tab).
+ * `{ force: true }` also runs from a signed-out state — used when another
+ * tab signs in and this one can pick the session up from the shared cookie.
+ */
 export const bootstrapSession = createAsyncThunk(
   'auth/bootstrap',
-  async (_, { rejectWithValue }) => {
+  async (_arg, { rejectWithValue }) => {
     try {
       return await refreshAccessToken();
     } catch (err) {
@@ -30,7 +34,12 @@ export const bootstrapSession = createAsyncThunk(
     }
   },
   // Runs once even if several guards / StrictMode ask for it.
-  { condition: (_, { getState }) => ['idle', 'error'].includes(getState().auth.status) }
+  {
+    condition: (arg, { getState }) => {
+      const { status } = getState().auth;
+      return ['idle', 'error'].includes(status) || (arg?.force === true && status === 'unauthenticated');
+    }
+  }
 );
 
 const authSlice = createSlice({

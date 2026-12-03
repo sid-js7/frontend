@@ -1,4 +1,4 @@
-import { BadgeCheck, Loader2, Minus, Plus, Save, Undo2 } from 'lucide-react';
+import { Banknote, BadgeCheck, Loader2, Minus, Plus, Save, Undo2 } from 'lucide-react';
 
 import { formatINR } from '@/features/matches/utils/format';
 
@@ -9,9 +9,10 @@ const step =
 
 /**
  * One team on the board. Editable (rank + kills per player) only when
- * `editable`; teams already paid out are always read-only.
+ * `editable`; teams already paid out are always read-only. `onPay` shows a
+ * Pay button (saved winnings, not paid yet).
  */
-export default function TeamRow({ team, draft, eff, winnings, editable, error, dirty, saving, onChange, onSave, onReset }) {
+export default function TeamRow({ team, draft, eff, winnings, editable, error, dirty, saving, onChange, onSave, onReset, onPay }) {
   const locked = team.isSettlementGenerated;
   const canEdit = editable && !locked;
   const d = draft;
@@ -134,6 +135,16 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
                 {saving ? <Loader2 size={15} className="animate-spin" /> : <Save size={15} />} Save
               </button>
             </div>
+          )}
+          {onPay && !dirty && (
+            <button
+              type="button"
+              onClick={onPay}
+              disabled={saving}
+              className="inline-flex h-10 items-center gap-1.5 border border-gold/60 bg-gold/10 px-3.5 font-display text-sm font-bold tracking-wide text-fg uppercase transition-colors hover:bg-gold hover:text-black disabled:opacity-40"
+            >
+              <Banknote size={15} /> Pay
+            </button>
           )}
         </div>
       </div>

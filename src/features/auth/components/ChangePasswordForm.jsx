@@ -6,13 +6,18 @@ import Button from '@/shared/components/ui/Button';
 
 import { useChangePasswordMutation } from '../api/authApi';
 import { selectAdmin } from '../authSlice';
-import { passwordChecks } from '../utils/passwordPolicy';
+import { policyProblems, validateNewPassword } from '../utils/passwordPolicy';
 import FormAlert from './FormAlert';
+import NewPasswordFields from './NewPasswordFields';
 import PasswordField from './PasswordField';
-import PasswordStrength from './PasswordStrength';
 
 const EMPTY = { currentPassword: '', newPassword: '', confirmPassword: '' };
 
+/**
+ * PUT /app/auth/password. On success the backend ends every session and
+ * returns a fresh one for this tab (stored by authApi), so other devices are
+ * signed out and other tabs here continue via the shared cookie.
+ */
 export default function ChangePasswordForm({ onSuccess, submitLabel = 'Update password' }) {
   const admin = useSelector(selectAdmin);
   const [changePassword, { isLoading, error }] = useChangePasswordMutation();
@@ -31,12 +36,10 @@ export default function ChangePasswordForm({ onSuccess, submitLabel = 'Update pa
     e.preventDefault();
     if (isLoading) return;
 
-    const errs = {};
+    const errs = validateNewPassword(form, admin?.email);
     if (!form.currentPassword) errs.currentPassword = 'Enter your current password.';
-    if (!passwordChecks(form.newPassword, admin?.email).every((c) => c.ok))
-      errs.newPassword = 'The new password does not meet every requirement below.';
-    else if (form.newPassword === form.currentPassword) errs.newPassword = 'Choose a password you have not used here.';
-    if (form.confirmPassword !== form.newPassword) errs.confirmPassword = 'Passwords do not match.';
+    else if (!errs.newPassword && form.newPassword === form.currentPassword)
+      errs.newPassword = 'New password must be different from the current password.';
     setFieldErrors(errs);
     if (Object.keys(errs).length) return;
 
@@ -46,21 +49,22 @@ export default function ChangePasswordForm({ onSuccess, submitLabel = 'Update pa
       setDone(true);
       onSuccess?.();
     } catch {
+      // Never keep a rejected password around.
       setForm((f) => ({ ...f, currentPassword: '' }));
     }
   };
 
-  const serverProblems = error?.details?.map((d) => d?.message).filter((m) => typeof m === 'string') ?? [];
+  const problems = policyProblems(error);
 
   return (
     <form onSubmit={onSubmit} noValidate className="space-y-5">
       {error && (
         <FormAlert title={error.status === 0 ? 'Server unreachable' : 'Could not change password'}>
           {error.message}
-          {serverProblems.length > 0 && (
+          {problems.length > 0 && (
             <ul className="mt-1 list-disc pl-4">
-              {serverProblems.map((m) => (
-                <li key={m}>Password {m}.</li>
+              {problems.map((m) => (
+                <li key={m}>{m}</li>
               ))}
             </ul>
           )}
@@ -68,39 +72,21 @@ export default function ChangePasswordForm({ onSuccess, submitLabel = 'Update pa
       )}
       {done && (
         <FormAlert tone="info" title="Password updated">
-          Your other sessions were signed out.
+          Every other device was signed out.
         </FormAlert>
       )}
 
       <PasswordField
         id="current-password"
         name="currentPassword"
-        label="Current password"
+        label={admin?.mustChangePassword ? 'Temporary password' : 'Current password'}
         autoComplete="current-password"
         value={form.currentPassword}
         onChange={onChange}
         error={fieldErrors.currentPassword}
-        hint={admin?.mustChangePassword ? 'The temporary password you were given.' : undefined}
+        hint={admin?.mustChangePassword ? 'The one from your sign-in email.' : undefined}
       />
-      <PasswordField
-        id="new-password"
-        name="newPassword"
-        label="New password"
-        autoComplete="new-password"
-        value={form.newPassword}
-        onChange={onChange}
-        error={fieldErrors.newPassword}
-      />
-      <PasswordStrength password={form.newPassword} email={admin?.email} />
-      <PasswordField
-        id="confirm-password"
-        name="confirmPassword"
-        label="Confirm new password"
-        autoComplete="new-password"
-        value={form.confirmPassword}
-        onChange={onChange}
-        error={fieldErrors.confirmPassword}
-      />
+      <NewPasswordFields values={form} onChange={onChange} errors={fieldErrors} email={admin?.email} />
 
       <Button type="submit" size="lg" className="w-full" disabled={isLoading} aria-busy={isLoading}>
         {isLoading ? (

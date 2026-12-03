@@ -32,7 +32,8 @@ export default function ForcedPasswordChangePage() {
       </p>
       <div className="mt-5">
         <FormAlert tone="warn" title="Temporary password">
-          For security, replace the temporary password before using the panel.
+          You signed in with the temporary password from your email. Replace it before using the panel — it stops working 48
+          hours after it was issued (after that, use “Forgot password” on the sign-in page).
         </FormAlert>
       </div>
       <div className="mt-6">

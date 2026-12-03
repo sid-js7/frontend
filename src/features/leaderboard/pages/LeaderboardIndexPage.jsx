@@ -12,7 +12,7 @@ import { SITE } from '@/shared/config/site.config';
 /** Only these stages have a leaderboard; "processing" is where results get entered. */
 const TABS = [
   { value: 'processing', label: 'Needs results', hint: 'Matches finished in-game — enter ranks and kills.' },
-  { value: 'live', label: 'Live', hint: 'Matches in progress — import teams onto the board.' },
+  { value: 'live', label: 'Live', hint: 'Matches in progress — mark one as processing when it ends to build its board.' },
   { value: 'completed', label: 'Completed', hint: 'Final standings, read-only.' }
 ];
 const PAGE_SIZE = 15;
@@ -40,7 +40,7 @@ export default function LeaderboardIndexPage() {
       <div>
         <p className="font-display text-sm font-bold tracking-[0.25em] text-brand uppercase">Tournaments</p>
         <h1 className="text-5xl leading-[0.9] sm:text-6xl">Leaderboard</h1>
-        <p className="mt-2 text-sm text-muted">Import teams when a match goes live, then record final ranks and kills.</p>
+        <p className="mt-2 text-sm text-muted">Every team is added when a match moves to processing; record ranks and kills, then pay the winners.</p>
       </div>
 
       <div role="tablist" aria-label="Match stage" className="thin-scroll flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--border)]">

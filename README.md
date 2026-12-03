@@ -29,10 +29,16 @@ src/
     legal/        Terms, Privacy, Fair Play, Refund — one data-driven page
     contact/      contact page + validated form
     auth/         admin sign-in, session, guards
-    admin/        admin shell (layout, sidebar) + shared admin UI (Panel, Modal, Pagination, form kit)
-    matches/      /admin/matches — list, create, detail, lifecycle actions, registrations
-                  (money is sent to the API in paise: ₹1 = 100; rules mirror backend MATCH_CONFIG)
-    leaderboard/  /admin/leaderboard — import teams (match live), enter ranks + kills (match processing)
+    admin/        admin shell (layout, sidebar) + shared admin UI (Panel, Modal, Pagination, Flash, form kit)
+    matches/      /admin/matches — list, create, edit, delete, start, cancel (refunds every team), registrations
+                  (money is sent to the API in paise: ₹1 = 100; rules mirror backend MATCH_CONFIG / MatchService)
+    leaderboard/  /admin/leaderboard — the board is built by the backend when a match moves to processing;
+                  enter ranks + kills, pay winners and complete the match
+    payments/     /admin/payments — look up a Razorpay payment link (plink_…) and credit a paid deposit whose
+                  webhook was missed (POST /app/payment/:linkId and /:linkId/credit; the server re-checks Razorpay
+                  and never credits twice). The backend has no payment list endpoint yet.
+    staff/        /admin/staff (super admin only) — add admins, disable/enable admin accounts
+                  (no role changes or admin-initiated resets: staff use "Forgot password")
   shared/
     components/   layout (Navbar, Footer), ui (Button, Logo, PageHeader…)
     config/       site.config.js — validated public config
@@ -55,12 +61,42 @@ Routes live under `/admin` (`/admin/login` is the sign-in page; there is no publ
   across tabs with the Web Locks API, so the backend's refresh-token reuse detection never fires by accident.
 - **401 handling**: `shared/api/baseApi.js` refreshes once and retries the request; if refresh fails the
   session is cleared and the user lands on the login page with a notice.
-- **Keep-alive**: the token is renewed ~60 s before it expires; signing out in one tab signs out all tabs.
-- **Temporary passwords**: accounts with `mustChangePassword` are forced to `/admin/change-password`.
+- **Keep-alive**: the token is renewed ~60 s before it expires.
+- **Cross-tab**: signing out (or a password reset) signs out every tab; signing in on one tab signs in the
+  others on the login page. The BroadcastChannel only carries "signed-in / signed-out" — never a token.
+- **Temporary passwords**: emailed by the backend when a super admin adds an admin (valid 48 h; the API
+  never returns them). If it expires or is lost, the admin uses "Forgot password". Accounts with `mustChangePassword` are forced to `/admin/change-password`.
+- **Forgot password**: `/admin/forgot-password` requests an emailed link (same answer for any email);
+  `/admin/reset-password?token=…` sets the new password. The token is moved into memory and removed from the
+  URL on load; a successful reset ends every session and returns to sign-in.
+- **Errors**: login shows the backend's own message (wrong credentials, lockout minutes, disabled account,
+  expired temporary password).
 - **Roles**: `RequireRole` gates super-admin sections (e.g. Staff); the backend enforces it too.
-- Post-login redirects only accept internal `/admin…` paths (no open redirect).
+- Post-login redirects only accept internal `/admin…` paths, never an auth page (no open redirect).
 
-Backend requirement: `FRONTEND_BASE_URL` must be this app's exact origin (CORS + trusted-origin check).
+Backend requirements: `FRONTEND_BASE_URL` must be this app's exact origin (CORS + trusted-origin check). The
+reset and sign-in links in emails default to `<origin>/admin/reset-password` and `<origin>/admin/login`
+(`FRONTEND_ADMIN_RESET_PASSWORD_URL` / `FRONTEND_ADMIN_LOGIN_URL` override them) — keep them pointing at these routes.
+
+## Match lifecycle (admin)
+
+`open → live → processing → completed`, or `open / live → cancelled`. The backend enforces every rule; the UI mirrors them.
+
+- **Create / edit** (open only): the server derives slots and prize pool. Once a team registers, game, format, map,
+  perspective, fee, bonus % and prizes are locked; title, schedule and "teams needed to start" stay editable. Edits
+  send only the changed fields.
+- **Delete**: only open or cancelled matches nobody ever registered for.
+- **Start**: needs "teams needed to start" (`requiredSlot`) teams. Free matches are funded by the platform at start.
+  If Telegram can't be queued, the match still goes live and the page says to use Resend.
+- **Cancel one team** (open match, optional reason): refunds that team and frees its slot; the match stays open
+  (`POST /app/match/registrations/:id/cancel`). The same call refunds a team an old cancel left active.
+- **Cancel match** (open or live, optional reason): cancels every team in the same step — paid entries are refunded,
+  free ones just cancelled; a live free match's funding returns. Players get the reason on Telegram.
+- **Processing** (from live): the backend puts every active team on the leaderboard in the same step — there is no
+  manual import.
+- **Results & payouts** (leaderboard, processing): save ranks and kills, then pay each winner
+  (`PUT /app/match-settlement/:leaderboardId/settlement`; the winner gets a Telegram message). A paid team is locked.
+  Only ranked teams can be paid, and the match can only be completed once every team with winnings is paid.
 
 ## Animations
 

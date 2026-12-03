@@ -54,16 +54,27 @@ export function refreshAccessToken() {
 
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
 
+// Messages carry no tokens: other tabs only learn *that* something happened
+// and fetch their own access token from the shared httpOnly cookie.
 export function broadcastSignedOut() {
   channel?.postMessage({ type: 'signed-out' });
 }
 
-/** Calls `onSignedOut` when another tab signs out. Returns an unsubscribe fn. */
-export function onSignedOutElsewhere(onSignedOut) {
+export function broadcastSignedIn() {
+  channel?.postMessage({ type: 'signed-in' });
+}
+
+function subscribe(type, fn) {
   if (!channel) return () => {};
   const handler = (e) => {
-    if (e.data?.type === 'signed-out') onSignedOut();
+    if (e.data?.type === type) fn();
   };
   channel.addEventListener('message', handler);
   return () => channel.removeEventListener('message', handler);
 }
+
+/** Calls `fn` when another tab signs out (or every session was ended). Returns an unsubscribe fn. */
+export const onSignedOutElsewhere = (fn) => subscribe('signed-out', fn);
+
+/** Calls `fn` when another tab signs in. Returns an unsubscribe fn. */
+export const onSignedInElsewhere = (fn) => subscribe('signed-in', fn);

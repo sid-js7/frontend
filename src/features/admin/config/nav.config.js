@@ -6,7 +6,6 @@ import {
   ReceiptText,
   ShieldCheck,
   Swords,
-  Trophy,
   UserCog,
   Users,
   Wallet
@@ -21,15 +20,14 @@ export const ADMIN_NAV = [
   {
     group: 'Tournaments',
     items: [
-      { label: 'Matches', to: '/admin/matches', icon: Swords, text: 'Create lobbies, publish room IDs, track slots.' },
-      { label: 'Leaderboard', to: '/admin/leaderboard', icon: ListOrdered, text: 'Import teams and record ranks and kills.' },
-      { label: 'Results & payouts', to: '/admin/settlements', icon: Trophy, text: 'Release prizes and refunds.' }
+      { label: 'Matches', to: '/admin/matches', icon: Swords, text: 'Create lobbies, start, cancel with refunds.' },
+      { label: 'Leaderboard', to: '/admin/leaderboard', icon: ListOrdered, text: 'Record ranks and kills, then pay winners.' }
     ]
   },
   {
     group: 'Finance',
     items: [
-      { label: 'Payments', to: '/admin/payments', icon: Banknote, text: 'Razorpay deposits and their status.' },
+      { label: 'Payments', to: '/admin/payments', icon: Banknote, text: 'Check Razorpay deposits, credit missed ones.' },
       { label: 'Transactions', to: '/admin/transactions', icon: ReceiptText, text: 'Every ledger entry, searchable.' },
       { label: 'Wallets', to: '/admin/wallets', icon: Wallet, text: 'Player balances and adjustments.' }
     ]
@@ -44,7 +42,7 @@ export const ADMIN_NAV = [
   {
     group: 'Administration',
     items: [
-      { label: 'Staff', to: '/admin/staff', icon: UserCog, roles: ['super_admin'], text: 'Invite, disable and reset staff.' },
+      { label: 'Staff', to: '/admin/staff', icon: UserCog, roles: ['super_admin'], text: 'Add admins, disable and enable accounts.' },
       { label: 'Security', to: '/admin/security', icon: ShieldCheck, text: 'Your password and sessions.' }
     ]
   }

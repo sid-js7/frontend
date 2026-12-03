@@ -3,9 +3,10 @@ import { useEffect, useId, useRef } from 'react';
 
 /**
  * Accessible modal built on the native <dialog>: focus is trapped, Esc closes
- * it and the page behind is inert. `busy` blocks closing mid-request.
+ * it and the page behind is inert. `busy` blocks closing mid-request;
+ * `dismissible={false}` ignores Esc / backdrop clicks (close via the footer only).
  */
-export default function Modal({ open, onClose, title, icon: Icon, busy = false, children, footer, size = 'max-w-lg' }) {
+export default function Modal({ open, onClose, title, icon: Icon, busy = false, dismissible = true, children, footer, size = 'max-w-lg' }) {
   const ref = useRef(null);
   const titleId = useId();
 
@@ -26,10 +27,18 @@ export default function Modal({ open, onClose, title, icon: Icon, busy = false, 
       aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
-        requestClose();
+        if (dismissible) requestClose();
+      }}
+      // Browsers may close a modal on Esc even when `cancel` is prevented (e.g. no
+      // user interaction since it opened). Keep React and the DOM in sync: reopen
+      // if it must stay open, otherwise report the close.
+      onClose={() => {
+        if (!open) return;
+        if (dismissible && !busy) onClose?.();
+        else ref.current?.showModal();
       }}
       onClick={(e) => {
-        if (e.target === ref.current) requestClose(); // click on the backdrop
+        if (dismissible && e.target === ref.current) requestClose(); // click on the backdrop
       }}
       // overflow-visible: browsers default modal dialogs to overflow:auto, and the hud
       // corner ticks (1px outside the box) would add scrollbars. The body scrolls itself.

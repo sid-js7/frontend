@@ -2,6 +2,8 @@ import { FORMAT_LABEL, MAP_LABEL, MODE_LABEL } from '../config/match.config';
 
 /** The backend stores money in paise (₹1 = 100). */
 export const toPaise = (rupees) => Math.round(Number(rupees) * 100);
+/** Paise → rupee text for an input ("4950" → "49.5"). */
+export const fromPaise = (paise) => (Number.isFinite(Number(paise)) ? String(Number(paise) / 100) : '');
 
 const inr = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 });
 export const formatINR = (paise) => `₹${inr.format((Number(paise) || 0) / 100)}`;
@@ -27,7 +29,13 @@ export const fromLocalInput = (v) => (v && valid(v) ? new Date(v).toISOString() 
 /** "BGMI · Classic · Squad · Erangel" */
 export function matchSummary(m) {
   const game = m.game === 'free_fire' ? 'Free Fire' : 'BGMI';
-  return [game, MODE_LABEL[m.mode] ?? m.mode, FORMAT_LABEL[m.teamFormat] ?? m.teamFormat, MAP_LABEL[m.map] ?? m.map]
+  return [
+    game,
+    MODE_LABEL[m.mode] ?? m.mode,
+    FORMAT_LABEL[m.teamFormat] ?? m.teamFormat,
+    MAP_LABEL[m.map] ?? m.map,
+    m.perspective ? m.perspective.toUpperCase() : null
+  ]
     .filter(Boolean)
     .join(' · ');
 }

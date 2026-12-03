@@ -6,11 +6,14 @@ const idPath = (id) => {
   return encodeURIComponent(id);
 };
 
-const api = baseApi.enhanceEndpoints({ addTagTypes: ['Leaderboard'] });
+const api = baseApi.enhanceEndpoints({ addTagTypes: ['Leaderboard', 'Match'] });
 
 export const leaderboardApi = api.injectEndpoints({
   endpoints: (build) => ({
-    /** Teams on a match's board. The backend answers 404 when none exist yet; that is an empty board. */
+    /**
+     * Teams on a match's board. The backend fills it when the match moves to
+     * processing; before that it answers 404, which is an empty board.
+     */
     getLeaderboard: build.query({
       async queryFn(matchId, _api, _extra, baseQuery) {
         const res = await baseQuery(`/app/leaderboard/${idPath(matchId)}`);
@@ -21,14 +24,7 @@ export const leaderboardApi = api.injectEndpoints({
       providesTags: (_r, _e, matchId) => [{ type: 'Leaderboard', id: matchId }]
     }),
 
-    /** Imports every paid team that isn't on the board yet (match must be live). */
-    generateLeaderboard: build.mutation({
-      query: (matchId) => ({ url: `/app/leaderboard/${idPath(matchId)}/generate`, method: 'POST' }),
-      transformResponse: (res) => res?.data ?? null,
-      invalidatesTags: (_r, _e, matchId) => [{ type: 'Leaderboard', id: matchId }]
-    }),
-
-    /** Saves one team's rank and per-player kills (match must be processing). */
+    /** Saves one team's rank and per-player kills (match processing, team not settled). */
     updateLeaderboardTeam: build.mutation({
       query: ({ id, rank, players }) => ({
         url: '/app/leaderboard',
@@ -37,8 +33,27 @@ export const leaderboardApi = api.injectEndpoints({
       }),
       transformResponse: (res) => res?.data ?? null,
       invalidatesTags: (_r, _e, { matchId }) => [{ type: 'Leaderboard', id: matchId }]
+    }),
+
+    /**
+     * Pays one team its saved winnings from the match prize pool and locks
+     * its result (PUT /app/match-settlement/:leaderboardId/settlement).
+     * The winner gets a Telegram message after it commits.
+     * → { team, transaction, cashWin, bonusWin, payout, balances, notificationSent }
+     */
+    settleTeam: build.mutation({
+      query: ({ id }) => ({ url: `/app/match-settlement/${idPath(id)}/settlement`, method: 'PUT' }),
+      transformResponse: (res) => res?.data ?? null,
+      invalidatesTags: (_r, _e, { matchId }) => [
+        { type: 'Leaderboard', id: matchId },
+        { type: 'Match', id: matchId }
+      ]
     })
   })
 });
 
-export const { useGetLeaderboardQuery, useGenerateLeaderboardMutation, useUpdateLeaderboardTeamMutation } = leaderboardApi;
+export const {
+  useGetLeaderboardQuery,
+  useUpdateLeaderboardTeamMutation,
+  useSettleTeamMutation
+} = leaderboardApi;

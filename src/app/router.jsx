@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 
 import AdminLayout from '@/features/admin/layout/AdminLayout';
 import { GuestOnly, RequireAuth, RequireRole } from '@/features/auth/components/guards';
@@ -17,14 +17,19 @@ const NotFoundPage = lazy(() => import('@/shared/pages/NotFoundPage'));
 /* Admin */
 const AdminLoginPage = lazy(() => import('@/features/auth/pages/AdminLoginPage'));
 const ForcedPasswordChangePage = lazy(() => import('@/features/auth/pages/ForcedPasswordChangePage'));
+const ForgotPasswordPage = lazy(() => import('@/features/auth/pages/ForgotPasswordPage'));
+const ResetPasswordPage = lazy(() => import('@/features/auth/pages/ResetPasswordPage'));
 const DashboardPage = lazy(() => import('@/features/admin/pages/DashboardPage'));
 const SecurityPage = lazy(() => import('@/features/admin/pages/SecurityPage'));
 const ComingSoonPage = lazy(() => import('@/features/admin/pages/ComingSoonPage'));
 const MatchesPage = lazy(() => import('@/features/matches/pages/MatchesPage'));
 const MatchCreatePage = lazy(() => import('@/features/matches/pages/MatchCreatePage'));
 const MatchDetailPage = lazy(() => import('@/features/matches/pages/MatchDetailPage'));
+const MatchEditPage = lazy(() => import('@/features/matches/pages/MatchEditPage'));
 const LeaderboardIndexPage = lazy(() => import('@/features/leaderboard/pages/LeaderboardIndexPage'));
 const LeaderboardPage = lazy(() => import('@/features/leaderboard/pages/LeaderboardPage'));
+const StaffPage = lazy(() => import('@/features/staff/pages/StaffPage'));
+const PaymentsPage = lazy(() => import('@/features/payments/pages/PaymentsPage'));
 
 const soon = (path, title) => ({ path, element: <ComingSoonPage key={path} title={title} /> });
 
@@ -51,8 +56,14 @@ export const router = createBrowserRouter([
     children: [
       {
         element: <GuestOnly />,
-        children: [{ path: 'login', element: <AdminLoginPage /> }]
+        children: [
+          { path: 'login', element: <AdminLoginPage /> },
+          { path: 'forgot-password', element: <ForgotPasswordPage /> }
+        ]
       },
+      // Emailed link (backend ADMIN_RESET_PASSWORD_URL …/admin/reset-password?token=…).
+      // Not guest-only: the link must work even if this browser is signed in.
+      { path: 'reset-password', element: <ResetPasswordPage /> },
       {
         element: <RequireAuth allowPasswordChange />,
         children: [{ path: 'change-password', element: <ForcedPasswordChangePage /> }]
@@ -69,7 +80,8 @@ export const router = createBrowserRouter([
                 children: [
                   { index: true, element: <MatchesPage /> },
                   { path: 'new', element: <MatchCreatePage /> },
-                  { path: ':matchId', element: <MatchDetailPage /> }
+                  { path: ':matchId', element: <MatchDetailPage /> },
+                  { path: ':matchId/edit', element: <MatchEditPage /> }
                 ]
               },
               {
@@ -79,8 +91,9 @@ export const router = createBrowserRouter([
                   { path: ':matchId', element: <LeaderboardPage /> }
                 ]
               },
-              soon('settlements', 'Results & payouts'),
-              soon('payments', 'Payments'),
+              // Payouts live on each match's leaderboard; refunds happen when a match is cancelled.
+              { path: 'settlements', element: <Navigate to="/admin/leaderboard" replace /> },
+              { path: 'payments', element: <PaymentsPage /> },
               soon('transactions', 'Transactions'),
               soon('wallets', 'Wallets'),
               soon('players', 'Players'),
@@ -88,7 +101,7 @@ export const router = createBrowserRouter([
               { path: 'security', element: <SecurityPage /> },
               {
                 element: <RequireRole roles={['super_admin']} />,
-                children: [soon('staff', 'Staff')]
+                children: [{ path: 'staff', element: <StaffPage /> }]
               },
               soon('*', 'Page not found')
             ]

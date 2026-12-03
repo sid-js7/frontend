@@ -1,4 +1,4 @@
-import { Send, Users } from 'lucide-react';
+import { Send, Users, UserX } from 'lucide-react';
 import { useState } from 'react';
 
 import Pagination from '@/features/admin/components/Pagination';
@@ -12,11 +12,17 @@ const PAGE_SIZE = 25;
 const isActive = (r) => r.status === 'paid' && !r.isRefund;
 const paidOf = (r) => r.totalAmount || (r.cashAmount ?? 0) + (r.bonusAmount ?? 0);
 
+const badge = 'border px-1.5 py-px font-display text-[11px] font-bold tracking-widest uppercase';
+
 /**
  * Teams registered for a match. When room details exist, rows can be
- * selected to resend them (`onResend(registrationIds)`).
+ * selected to resend them (`onResend(registrationIds)`). `matchStatus`
+ * decides the per-team action: on an open match a team can be cancelled
+ * (and refunded); on a cancelled match a team the old cancel left active can
+ * be refunded (`onCancelTeam(registration)` for both).
  */
-export default function RegistrationsPanel({ matchId, canResend, onResend }) {
+export default function RegistrationsPanel({ matchId, matchStatus, canResend, onResend, canCancelTeam = false, onCancelTeam }) {
+  const leftoverMode = matchStatus === 'cancelled';
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(() => new Set());
   const { data, error, isLoading, isFetching, refetch } = useListRegistrationsQuery({ matchId, page, limit: PAGE_SIZE });
@@ -108,14 +114,14 @@ export default function RegistrationsPanel({ matchId, canResend, onResend }) {
                       <p className="font-display text-lg leading-none font-bold tracking-wide uppercase">
                         {r.gameProfile?.teamName || `Slot ${r.slot}`}
                       </p>
-                      {active ? (
-                        <span className="border border-up/40 bg-up/10 px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-up uppercase">
-                          Paid
+                      {active && leftoverMode ? (
+                        <span className={`${badge} border-warn/50 bg-warn/10 text-warn`}>
+                          {paidOf(r) > 0 ? 'Not refunded' : 'Still active'}
                         </span>
+                      ) : active ? (
+                        <span className={`${badge} border-up/40 bg-up/10 text-up`}>{paidOf(r) > 0 ? 'Paid' : 'Joined'}</span>
                       ) : (
-                        <span className="border border-line bg-surface-2 px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-muted uppercase">
-                          Refunded
-                        </span>
+                        <span className={`${badge} border-line bg-surface-2 text-muted`}>{paidOf(r) > 0 ? 'Refunded' : 'Cancelled'}</span>
                       )}
                     </div>
                     <ul className="mt-1.5 flex flex-wrap gap-1.5">
@@ -128,7 +134,28 @@ export default function RegistrationsPanel({ matchId, canResend, onResend }) {
                     </ul>
                     <p className="mt-1.5 text-xs break-all text-muted">
                       Telegram <span className="font-mono">{r.telegramId}</span> · joined {formatShort(r.createdAt)}
+                      {r.refundAt && (
+                        <>
+                          {' '}
+                          · {paidOf(r) > 0 ? 'refunded' : 'cancelled'} {formatShort(r.refundAt)}
+                        </>
+                      )}
                     </p>
+                    {!active && r.cancelReason && (
+                      <p className="mt-1 text-xs break-words text-fg/80">
+                        <span className="text-muted">Reason:</span> {r.cancelReason}
+                      </p>
+                    )}
+                    {active && canCancelTeam && (
+                      <button
+                        type="button"
+                        onClick={() => onCancelTeam?.(r)}
+                        className="mt-2 inline-flex h-8 items-center gap-1.5 border border-line px-2.5 font-display text-xs font-bold tracking-wide uppercase transition-colors hover:border-brand hover:text-brand"
+                      >
+                        <UserX size={13} />
+                        {leftoverMode && paidOf(r) > 0 ? `Refund ${formatINR(paidOf(r))}` : 'Cancel team'}
+                      </button>
+                    )}
                   </div>
 
                   <div className="shrink-0 text-right">

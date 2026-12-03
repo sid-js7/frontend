@@ -46,8 +46,9 @@ export function normalizeError(error) {
   };
 }
 
-// Endpoints that authenticate themselves (credentials or cookie): never retried after a refresh.
-const SELF_AUTH = /^\/app\/auth\/(login|refresh|logout)$/;
+// Auth endpoints that don't use the access token (credentials, cookie, emailed
+// link): no Authorization header is attached and a 401 is never retried.
+const SELF_AUTH = /^\/app\/auth\/(login|refresh|logout|forgot-password|reset-password)$/;
 
 const urlOf = (args) => (typeof args === 'string' ? args : args.url);
 

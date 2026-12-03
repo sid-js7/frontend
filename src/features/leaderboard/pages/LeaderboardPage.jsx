@@ -1,40 +1,56 @@
 import {
   AlertTriangle,
   ArrowLeft,
-  CheckCircle2,
-  DownloadCloud,
+  Banknote,
+  CheckCheck,
   ExternalLink,
   Info,
   ListOrdered,
   Loader2,
-  Save,
-  X
+  Save
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useBlocker, useParams } from 'react-router-dom';
 
+import Flash from '@/features/admin/components/Flash';
 import Modal from '@/features/admin/components/Modal';
 import Panel from '@/features/admin/components/Panel';
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
 import { isObjectId, useGetMatchQuery } from '@/features/matches/api/matchesApi';
+import { CompleteDialog } from '@/features/matches/components/MatchDialogs';
 import StatusBadge from '@/features/matches/components/StatusBadge';
 import { formatINR, matchSummary } from '@/features/matches/utils/format';
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
 
-import { useGenerateLeaderboardMutation, useGetLeaderboardQuery, useUpdateLeaderboardTeamMutation } from '../api/leaderboardApi';
+import { useGetLeaderboardQuery, useUpdateLeaderboardTeamMutation } from '../api/leaderboardApi';
+import PayDialog from '../components/PayDialog';
 import TeamRow from '../components/TeamRow';
-import { draftOf, effective, isDirty, previewWinnings, rowError, sortTeams, toUpdatePayload } from '../utils/leaderboard.util';
+import {
+  draftOf,
+  effective,
+  isDirty,
+  payoutOf,
+  previewWinnings,
+  rowError,
+  sortTeams,
+  teamLabel,
+  toUpdatePayload,
+  unpaidWinnersOf
+} from '../utils/leaderboard.util';
 
 const STAGE = {
-  open: { tone: 'info', text: 'The leaderboard opens once the match goes live. Start the match from its page first.' },
+  open: { tone: 'info', text: 'The match hasn’t started yet. Its leaderboard is created when it moves to processing.' },
   live: {
     tone: 'info',
-    text: 'Import the registered teams now. Ranks and kills can be entered after you mark the match as processing.'
+    text: 'The match is being played. When it ends, mark it as processing on the match page — every registered team is put on this leaderboard in the same step.'
   },
-  processing: { tone: 'info', text: 'Enter each team’s final rank and kills, then save. Winnings are calculated from the match prizes.' },
-  completed: { tone: 'done', text: 'This match is completed. The leaderboard is read-only.' },
-  cancelled: { tone: 'warn', text: 'This match was cancelled. There is no leaderboard to enter.' }
+  processing: {
+    tone: 'info',
+    text: 'Enter each team’s final rank and kills and save. Then pay the winners — a paid team’s result is locked. Complete the match once every winner is paid.'
+  },
+  completed: { tone: 'done', text: 'This match is completed. Every winner was paid and the leaderboard is read-only.' },
+  cancelled: { tone: 'warn', text: 'This match was cancelled and every team was refunded. There is no leaderboard to enter.' }
 };
 
 export default function LeaderboardPage() {
@@ -42,14 +58,17 @@ export default function LeaderboardPage() {
   const valid = isObjectId(matchId);
   const matchQ = useGetMatchQuery(matchId, { skip: !valid });
   const match = matchQ.data;
-  const boardQ = useGetLeaderboardQuery(matchId, { skip: !valid || !match || match.status === 'open' });
-  const [generate, genState] = useGenerateLeaderboardMutation();
+  // The board exists only from processing on (the backend builds it then).
+  const hasBoard = match?.status === 'processing' || match?.status === 'completed';
+  const boardQ = useGetLeaderboardQuery(matchId, { skip: !valid || !hasBoard });
   const [updateTeam] = useUpdateLeaderboardTeamMutation();
 
   const [drafts, setDrafts] = useState({});
   const [serverErrors, setServerErrors] = useState({});
   const [saving, setSaving] = useState(null); // team id | 'all' | null
-  const [flash, setFlash] = useState(null);
+  const [flash, setFlash] = useState(null); // { text, tone }
+  const [dialog, setDialog] = useState(null); // { type: 'pay', teams } | { type: 'complete' }
+  const ok = (text) => setFlash(text ? { text, tone: 'ok' } : null);
 
   useEffect(() => {
     document.title = `Leaderboard${match?.title ? ` · ${match.title}` : ''} — ${SITE.name} Admin`;
@@ -82,17 +101,26 @@ export default function LeaderboardPage() {
   }, [teams, drafts, serverErrors, match?.reward]);
 
   const dirtyRows = rows.filter((r) => r.dirty);
+  // Paid teams already left the prize pool; only unpaid winnings must still fit in it.
   const totals = rows.reduce(
-    (a, r) => ({
-      kills: a.kills + r.eff.totalKills,
-      players: a.players + (r.team.players?.length ?? 0),
-      payout: a.payout + r.winnings.total,
-      ranked: a.ranked + (r.eff.rank ? 1 : 0)
-    }),
-    { kills: 0, players: 0, payout: 0, ranked: 0 }
+    (a, r) => {
+      const paid = r.team.isSettlementGenerated;
+      const counts = !paid && !r.team.isDisqualified;
+      return {
+        kills: a.kills + r.eff.totalKills,
+        players: a.players + (r.team.players?.length ?? 0),
+        unpaid: a.unpaid + (counts ? r.winnings.total : 0),
+        paid: a.paid + (paid ? payoutOf(r.team) : 0),
+        ranked: a.ranked + (r.eff.rank ? 1 : 0)
+      };
+    },
+    { kills: 0, players: 0, unpaid: 0, paid: 0, ranked: 0 }
   );
   const budget = match?.wallet?.balance ?? 0;
-  const overBudget = totals.payout > budget;
+  const overBudget = totals.unpaid > budget;
+  // Winners ready to pay: saved (not being edited), ranked, with winnings.
+  const payable = editable ? sortTeams(unpaidWinnersOf(teams)).filter((t) => t.rank && !drafts[t._id]) : [];
+  const unpaidCount = editable ? unpaidWinnersOf(teams).length : 0;
   const tooManyKills = match?.mode === 'classic' && totals.kills > totals.players;
 
   // Don't lose typed results by navigating away.
@@ -127,7 +155,7 @@ export default function LeaderboardPage() {
 
   const onSaveOne = async (row) => {
     setSaving(row.team._id);
-    if (await saveRow(row)) setFlash(`Saved ${row.team.teamName || 'team'}.`);
+    if (await saveRow(row)) ok(`Saved ${teamLabel(row.team)}.`);
     setSaving(null);
   };
 
@@ -142,18 +170,7 @@ export default function LeaderboardPage() {
       saved += 1;
     }
     setSaving(null);
-    setFlash(saved ? `Saved ${saved} team${saved === 1 ? '' : 's'}.` : null);
-  };
-
-  const onGenerate = async () => {
-    try {
-      const res = await generate(matchId).unwrap();
-      setFlash(
-        `Imported ${res?.count ?? 0} team${res?.count === 1 ? '' : 's'}${res?.skipped ? ` (${res.skipped} already on the board)` : ''}.`
-      );
-    } catch {
-      /* shown below */
-    }
+    ok(saved ? `Saved ${saved} team${saved === 1 ? '' : 's'}.` : null);
   };
 
   if (!valid || matchQ.error?.status === 404 || matchQ.error?.status === 400) {
@@ -175,8 +192,7 @@ export default function LeaderboardPage() {
   if (matchQ.error || !match) return <ErrorState error={matchQ.error} onRetry={matchQ.refetch} className="hud border border-line bg-surface" />;
 
   const stage = STAGE[match.status] ?? STAGE.open;
-  const canImport = match.status === 'live';
-  const showBoard = match.status !== 'open' && match.status !== 'cancelled';
+  const showBoard = hasBoard;
 
   return (
     <div className="space-y-5 pb-20">
@@ -184,15 +200,7 @@ export default function LeaderboardPage() {
         <ArrowLeft size={15} /> Leaderboards
       </Link>
 
-      {flash && (
-        <div role="status" className="flex items-start gap-3 border border-up/40 bg-up/10 px-4 py-3 text-sm">
-          <CheckCircle2 size={18} className="mt-0.5 shrink-0 text-up" />
-          <p className="min-w-0 flex-1">{flash}</p>
-          <button type="button" onClick={() => setFlash(null)} aria-label="Dismiss" className="shrink-0 text-muted hover:text-fg">
-            <X size={16} />
-          </button>
-        </div>
-      )}
+      <Flash flash={flash} onDismiss={() => setFlash(null)} />
 
       <section className="hud border border-line bg-surface p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -205,10 +213,14 @@ export default function LeaderboardPage() {
             <p className="mt-2 text-sm text-muted">{matchSummary(match)}</p>
           </div>
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
-            {canImport && (
-              <Button onClick={onGenerate} disabled={genState.isLoading}>
-                {genState.isLoading ? <Loader2 size={18} className="animate-spin" /> : <DownloadCloud size={18} />}
-                {teams.length ? 'Import missing teams' : 'Import teams'}
+            {editable && payable.length > 0 && (
+              <Button onClick={() => setDialog({ type: 'pay', teams: payable })} disabled={dirtyRows.length > 0 || Boolean(saving)}>
+                <Banknote size={18} /> Pay {payable.length === 1 ? 'winner' : `${payable.length} winners`}
+              </Button>
+            )}
+            {editable && teams.length > 0 && unpaidCount === 0 && (
+              <Button onClick={() => setDialog({ type: 'complete' })} disabled={dirtyRows.length > 0 || Boolean(saving)}>
+                <CheckCheck size={18} /> Complete match
               </Button>
             )}
             <Button to={`/admin/matches/${match._id}`} variant="outline">
@@ -226,12 +238,6 @@ export default function LeaderboardPage() {
           <span className="text-fg/85">{stage.text}</span>
         </p>
 
-        {genState.error && (
-          <p role="alert" className="mt-3 flex items-start gap-2 text-sm text-brand">
-            <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {genState.error.message}
-          </p>
-        )}
-
         {showBoard && teams.length > 0 && (
           <dl className="mt-5 grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
             <Tile label="Teams on board">
@@ -246,22 +252,26 @@ export default function LeaderboardPage() {
               {totals.kills}
               <span className="text-sm text-muted"> / {totals.players} players</span>
             </Tile>
-            <Tile label="Payout vs escrow" warn={overBudget}>
-              <span className={overBudget ? 'text-brand' : 'text-gold'}>{formatINR(totals.payout)}</span>
+            <Tile label="Unpaid vs prize left" warn={overBudget}>
+              <span className={overBudget ? 'text-brand' : 'text-gold'}>{formatINR(totals.unpaid)}</span>
               <span className="text-sm text-muted"> / {formatINR(budget)}</span>
               <span className="mt-1.5 block h-1.5 bg-surface-2">
                 <span
                   className={`block h-full ${overBudget ? 'bg-brand' : 'bg-gold'}`}
-                  style={{ width: `${budget ? Math.min(100, (totals.payout / budget) * 100) : totals.payout ? 100 : 0}%` }}
+                  style={{ width: `${budget ? Math.min(100, (totals.unpaid / budget) * 100) : totals.unpaid ? 100 : 0}%` }}
                 />
               </span>
+              {totals.paid > 0 && <span className="mt-1 block text-xs font-normal text-muted">{formatINR(totals.paid)} already paid</span>}
             </Tile>
           </dl>
         )}
         {editable &&
           [
-            overBudget && 'Winnings add up to more than the match escrow holds — the server will refuse the save that crosses it.',
-            tooManyKills && 'More kills than players in the lobby — the server will refuse that save.'
+            overBudget && 'Unpaid winnings add up to more than this match still holds — the server will refuse the save that crosses it.',
+            tooManyKills && 'More kills than players in the lobby — the server will refuse that save.',
+            unpaidCount > payable.length &&
+              dirtyRows.length === 0 &&
+              'Some teams have winnings but no rank. Give every winning team a rank — only ranked teams can be paid, and the match can’t be completed until they are.'
           ]
             .filter(Boolean)
             .map((msg) => (
@@ -281,11 +291,7 @@ export default function LeaderboardPage() {
             <EmptyState
               icon={ListOrdered}
               title="No teams on the board"
-              text={
-                canImport
-                  ? 'Import the registered teams to start the leaderboard.'
-                  : 'Teams can only be imported while the match is live.'
-              }
+              text="Nobody was registered when this match moved to processing."
             />
           ) : (
             <ul className="divide-y divide-line">
@@ -303,6 +309,9 @@ export default function LeaderboardPage() {
                   onChange={(d) => setDraft(r.team._id, d)}
                   onReset={() => resetDraft(r.team._id)}
                   onSave={() => onSaveOne(r)}
+                  onPay={
+                    payable.some((t) => t._id === r.team._id) ? () => setDialog({ type: 'pay', teams: [r.team] }) : undefined
+                  }
                 />
               ))}
             </ul>
@@ -327,6 +336,31 @@ export default function LeaderboardPage() {
             </div>
           </div>
         </div>
+      )}
+
+      {dialog?.type === 'pay' && (
+        <PayDialog
+          open
+          matchId={match._id}
+          teams={dialog.teams}
+          onClose={() => setDialog(null)}
+          onDone={(next) => {
+            setDialog(null);
+            setFlash(next);
+          }}
+        />
+      )}
+      {dialog?.type === 'complete' && (
+        <CompleteDialog
+          open
+          match={match}
+          unpaidWinners={unpaidCount}
+          onClose={() => setDialog(null)}
+          onDone={(next) => {
+            setDialog(null);
+            setFlash(next);
+          }}
+        />
       )}
 
       {blocker.state === 'blocked' && (

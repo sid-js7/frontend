@@ -1,35 +1,77 @@
-import { isTeamVsTeam, mapsFor, modesFor, slotsFor, TEAM_SIZE, TITLE_MAX } from '../config/match.config';
-import { fromLocalInput, toPaise } from './format';
+import { MAX_PAISE, MAX_REWARDS, mapsFor, modesFor, slotsFor, TEAM_SIZE, TITLE_MAX } from '../config/match.config';
+import { fromLocalInput, fromPaise, toLocalInput, toPaise } from './format';
 
 let keySeq = 0;
 const key = () => `r${++keySeq}`;
 
-export const newPlacementReward = (rank = 1) => ({ key: key(), basis: 'placement', rank: String(rank), rewardType: 'cash', amount: '' });
-export const newKillReward = () => ({ key: key(), basis: 'kill', rewardType: 'cash', amount: '' });
+export const newPlacementReward = (rank = 1, rewardType = 'cash') => ({
+  key: key(),
+  basis: 'placement',
+  rank: String(rank),
+  rewardType,
+  amount: ''
+});
+export const newKillReward = (rewardType = 'cash') => ({ key: key(), basis: 'kill', rewardType, amount: '' });
 
 export function initialMatchForm() {
-  return {
+  const form = {
     title: '',
     game: 'bgmi',
     mode: 'classic',
     teamFormat: 'squad',
     map: 'erangel',
+    perspective: 'tpp',
     entryFee: '',
     maxBonusPercent: '0',
+    requiredSlot: '',
     registrationClose: '',
     matchStart: '',
     rewards: [newPlacementReward(1)]
   };
+  return { ...form, requiredSlot: String(slotsFor(form)) };
 }
 
-/** Keeps mode / map / format valid after the game or mode changes. */
-export function normalizeMatchForm(form) {
-  const modes = modesFor(form.game);
-  const mode = modes.includes(form.mode) ? form.mode : modes[0];
-  const maps = mapsFor(form.game, mode);
-  const map = maps.includes(form.map) ? form.map : maps[0];
-  const teamFormat = isTeamVsTeam(mode) ? 'squad' : form.teamFormat;
-  return { ...form, mode, map, teamFormat };
+/** A saved match → editable form values (money back to rupees, dates to local time). */
+export function formFromMatch(m) {
+  return {
+    title: m.title ?? '',
+    game: m.game,
+    mode: m.mode,
+    teamFormat: m.teamFormat,
+    map: m.map,
+    perspective: m.perspective ?? 'tpp',
+    entryFee: fromPaise(m.entryFee ?? 0),
+    maxBonusPercent: String(m.maxBonusPercent ?? 0),
+    requiredSlot: String(m.requiredSlot ?? ''),
+    registrationClose: toLocalInput(m.registrationClose),
+    matchStart: toLocalInput(m.matchStart),
+    rewards: (m.reward ?? []).map((r) =>
+      r.basis === 'kill'
+        ? { ...newKillReward(r.rewardType), amount: fromPaise(r.amount) }
+        : { ...newPlacementReward(r.rank, r.rewardType), amount: fromPaise(r.amount) }
+    )
+  };
+}
+
+/**
+ * Keeps mode / map valid after the game or mode changes, and keeps the
+ * required slots in step with the lobby size: when it was "every slot" it
+ * follows the new size, and it never exceeds it.
+ */
+export function normalizeMatchForm(prev, next) {
+  const modes = modesFor(next.game);
+  const mode = modes.includes(next.mode) ? next.mode : modes[0];
+  const maps = mapsFor(next.game, mode);
+  const map = maps.includes(next.map) ? next.map : maps[0];
+  const form = { ...next, mode, map };
+
+  const before = slotsFor(prev);
+  const after = slotsFor(form);
+  if (after !== before) {
+    const req = Number(form.requiredSlot);
+    if (form.requiredSlot === String(before) || !Number.isInteger(req) || req > after) form.requiredSlot = String(after);
+  }
+  return form;
 }
 
 const MONEY = /^\d{1,7}(\.\d{1,2})?$/;
@@ -38,7 +80,7 @@ const isMoney = (v) => MONEY.test(String(v).trim());
 /** Total players in the lobby (slots are teams). */
 export const playersFor = (form) => slotsFor(form) * (TEAM_SIZE[form.teamFormat] ?? 1);
 
-/** Same formula as the backend's match model pre-validate hook, in paise. */
+/** Same formula as the backend (MatchService #resolveSetup), in paise. */
 export function prizePoolOf(form) {
   const players = playersFor(form);
   return form.rewards.reduce((sum, r) => {
@@ -48,8 +90,20 @@ export function prizePoolOf(form) {
   }, 0);
 }
 
-/** Returns `{ field: message }`; empty object means valid. */
-export function validateMatchForm(form, now = Date.now()) {
+function moneyError(value, { required = true } = {}) {
+  const text = String(value).trim();
+  if (!text) return required ? 'Enter an amount in rupees.' : null;
+  if (!isMoney(text)) return 'Use a rupee amount like 50 or 49.50.';
+  if (toPaise(text) > MAX_PAISE) return `Keep it at or under ₹${(MAX_PAISE / 100).toLocaleString('en-IN')}.`;
+  return null;
+}
+
+/**
+ * Returns `{ field: message }`; an empty object means valid.
+ * `checkClose`: whether the close time must be in the future (always on
+ * create; on edit only when it changed, like the backend).
+ */
+export function validateMatchForm(form, { now = Date.now(), checkClose = true } = {}) {
   const e = {};
   const title = form.title.trim();
   if (!title) e.title = 'Give the match a name players will recognise.';
@@ -58,63 +112,102 @@ export function validateMatchForm(form, now = Date.now()) {
   if (!modesFor(form.game).includes(form.mode)) e.mode = 'Pick a mode this game supports.';
   if (!mapsFor(form.game, form.mode).includes(form.map)) e.map = 'Pick a map for this mode.';
 
-  if (String(form.entryFee).trim() === '') e.entryFee = 'Enter an entry fee (0 for a free match).';
-  else if (!isMoney(form.entryFee)) e.entryFee = 'Use a rupee amount like 50 or 49.50.';
+  const fee = String(form.entryFee).trim();
+  if (fee === '') e.entryFee = 'Enter an entry fee (0 for a free match).';
+  else if (moneyError(fee)) e.entryFee = moneyError(fee);
 
   const bonus = Number(form.maxBonusPercent);
   if (String(form.maxBonusPercent).trim() === '' || !Number.isInteger(bonus) || bonus < 0 || bonus > 100)
     e.maxBonusPercent = 'Use a whole number from 0 to 100.';
 
+  const slots = slotsFor(form);
+  const required = Number(form.requiredSlot);
+  if (!Number.isInteger(required) || required < 1) e.requiredSlot = 'Enter how many teams must join before you can start (1 or more).';
+  else if (slots && required > slots) e.requiredSlot = `This lobby has ${slots} slots — required can't be more.`;
+
   const close = fromLocalInput(form.registrationClose);
   const start = fromLocalInput(form.matchStart);
   if (!close) e.registrationClose = 'Set when registration closes.';
-  else if (new Date(close).getTime() <= now) e.registrationClose = 'Registration must close in the future.';
+  else if (checkClose && new Date(close).getTime() <= now) e.registrationClose = 'Registration must close in the future.';
   if (!start) e.matchStart = 'Set the match start time.';
   else if (close && new Date(start) <= new Date(close)) e.matchStart = 'The match must start after registration closes.';
 
-  const slots = slotsFor(form);
-  const ranks = new Set();
+  const placements = new Set();
+  const killTypes = new Set();
   const rewardErrors = {};
   form.rewards.forEach((r) => {
-    const msgs = [];
+    let msg = null;
     if (r.basis === 'placement') {
       const rank = Number(r.rank);
-      if (!Number.isInteger(rank) || rank < 1) msgs.push('Rank must be 1 or more.');
-      else if (slots && rank > slots) msgs.push(`Only ${slots} teams play — rank can't exceed ${slots}.`);
-      else if (ranks.has(rank)) msgs.push(`Rank ${rank} is listed twice.`);
-      ranks.add(rank);
+      const id = `${rank}:${r.rewardType}`;
+      if (!Number.isInteger(rank) || rank < 1) msg = 'Rank must be 1 or more.';
+      else if (slots && rank > slots) msg = `Only ${slots} teams play — rank can't exceed ${slots}.`;
+      else if (placements.has(id)) msg = `Rank ${rank} already has a ${r.rewardType} prize.`;
+      placements.add(id);
+    } else {
+      if (killTypes.has(r.rewardType)) msg = `Only one ${r.rewardType} per-kill reward is allowed.`;
+      killTypes.add(r.rewardType);
     }
-    if (!isMoney(r.amount)) msgs.push('Enter an amount in rupees.');
-    if (msgs.length) rewardErrors[r.key] = msgs[0];
+    msg = msg ?? moneyError(r.amount);
+    if (msg) rewardErrors[r.key] = msg;
   });
-  if (form.rewards.filter((r) => r.basis === 'kill').length > 1) e.rewards = 'Add only one per-kill reward.';
+  if (form.rewards.length > MAX_REWARDS) e.rewards = `Keep it to ${MAX_REWARDS} prize lines or fewer.`;
   if (Object.keys(rewardErrors).length) e.rewardRows = rewardErrors;
 
   return e;
 }
 
-/** Form → POST /app/match body (money converted to paise). */
+/** Rewards in the backend's canonical order: placements by rank, per-kill last. */
+function rewardPayload(rewards) {
+  return rewards
+    .map((r) =>
+      r.basis === 'placement'
+        ? { basis: 'placement', rank: Number(r.rank), rewardType: r.rewardType, amount: toPaise(r.amount) }
+        : { basis: 'kill', rewardType: r.rewardType, amount: toPaise(r.amount) }
+    )
+    .sort(
+      (a, b) =>
+        Number(a.basis === 'kill') - Number(b.basis === 'kill') ||
+        (a.rank ?? 0) - (b.rank ?? 0) ||
+        a.rewardType.localeCompare(b.rewardType)
+    );
+}
+
+/** Form → POST /app/match body (money in paise; slots and prize pool are the server's). */
 export function toMatchPayload(form) {
+  const entryFee = toPaise(form.entryFee);
   return {
     title: form.title.trim(),
     game: form.game,
     mode: form.mode,
     teamFormat: form.teamFormat,
     map: form.map,
-    entryFee: toPaise(form.entryFee),
+    perspective: form.perspective,
+    entryFee,
     // Free matches have no fee to split, so bonus use is meaningless there.
-    maxBonusPercent: toPaise(form.entryFee) > 0 ? Number(form.maxBonusPercent) : 0,
+    maxBonusPercent: entryFee > 0 ? Number(form.maxBonusPercent) : 0,
+    requiredSlot: Number(form.requiredSlot),
     registrationClose: fromLocalInput(form.registrationClose),
     matchStart: fromLocalInput(form.matchStart),
-    // Placement prizes first, per-kill last: the backend's winnings calculation
-    // (leaderboard.model rewardCalculation) overwrites kill cash if a placement
-    // entry comes after the kill entry.
-    reward: [...form.rewards]
-      .sort((a, b) => Number(a.basis === 'kill') - Number(b.basis === 'kill'))
-      .map((r) =>
-      r.basis === 'placement'
-        ? { basis: 'placement', rank: Number(r.rank), rewardType: r.rewardType, amount: toPaise(r.amount) }
-        : { basis: 'kill', rewardType: r.rewardType, amount: toPaise(r.amount) }
-    )
+    reward: rewardPayload(form.rewards)
   };
+}
+
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * PUT /app/match/:id body: only the fields that differ from what was loaded.
+ * Sending untouched dates would round them to the minute and make the
+ * server re-check them (e.g. "registration must close in the future").
+ */
+export function toUpdatePayload(form, original) {
+  const next = toMatchPayload(form);
+  const base = toMatchPayload(original);
+  const changes = {};
+  for (const k of Object.keys(next)) {
+    if (k === 'registrationClose' || k === 'matchStart') {
+      if (form[k] !== original[k]) changes[k] = next[k];
+    } else if (!same(next[k], base[k])) changes[k] = next[k];
+  }
+  return changes;
 }

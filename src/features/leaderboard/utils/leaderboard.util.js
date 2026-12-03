@@ -86,6 +86,17 @@ export function rowError(team, draft, { teamCount, others }) {
   return null;
 }
 
+/** Saved winnings of a team, in paise. */
+export const payoutOf = (team) => (team.cashWin ?? 0) + (team.bonusWin ?? 0);
+
+/**
+ * Teams the server still has to pay before the match can be completed
+ * (LeaderboardRepository.existsUnsettledWinner): winnings saved, not paid,
+ * not disqualified.
+ */
+export const unpaidWinnersOf = (teams = []) =>
+  teams.filter((t) => !t.isDisqualified && !t.isSettlementGenerated && payoutOf(t) > 0);
+
 /** Body for PUT /app/leaderboard. */
 export function toUpdatePayload(team, draft) {
   const e = effective(team, draft);

@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { inputCls } from '../utils/fieldStyles';
 import { FieldLabel } from './TextField';
 
-/** Password input with show/hide toggle and a Caps Lock warning. */
-export default function PasswordField({ id, label, error, hint, autoComplete, ...props }) {
+/** Password input with show/hide toggle and a Caps Lock warning. `action` sits beside the label (e.g. a link). */
+export default function PasswordField({ id, label, error, hint, autoComplete, action, ...props }) {
   const [visible, setVisible] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
 
@@ -13,7 +13,10 @@ export default function PasswordField({ id, label, error, hint, autoComplete, ..
 
   return (
     <div>
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <div className="flex items-baseline justify-between gap-3">
+        <FieldLabel htmlFor={id}>{label}</FieldLabel>
+        {action}
+      </div>
       <div className="relative mt-1">
         <input
           id={id}
