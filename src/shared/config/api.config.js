@@ -11,11 +11,13 @@ function resolveApiBaseUrl(value) {
     return url.toString().replace(/\/+$/, '');
   } catch {
     if (import.meta.env.DEV) {
-      console.warn('[api.config] Invalid VITE_API_BASE_URL, falling back to', fallback);
+      console.warn('[api.config] Invalid VITE_API_URL, falling back to', fallback);
       return fallback;
     }
-    throw new Error('VITE_API_BASE_URL must be a valid https URL in production.');
+    throw new Error('VITE_API_URL must be a valid https URL in production.');
   }
 }
 
-export const API_BASE_URL = resolveApiBaseUrl(import.meta.env.VITE_API_BASE_URL);
+export const API_BASE_URL = resolveApiBaseUrl(
+  import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL
+);
