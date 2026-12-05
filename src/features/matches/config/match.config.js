@@ -74,10 +74,10 @@ export const PERSPECTIVES = [
   { value: 'fpp', label: 'FPP' }
 ];
 
+/** MATCH_CONFIG.REWARD_TYPE: every reward is paid into a player wallet. */
 export const REWARD_TYPES = [
   { value: 'cash', label: 'Cash' },
-  { value: 'bonus', label: 'Bonus' },
-  { value: 'item', label: 'Item' }
+  { value: 'bonus', label: 'Bonus' }
 ];
 
 /**
@@ -130,9 +130,49 @@ export const TEAM_CANCELLABLE_STATUSES = ['open', 'cancelled'];
 /** Only matches nobody ever registered for (MatchService #DELETABLE_STATUSES). */
 export const DELETABLE_STATUSES = ['open', 'cancelled'];
 
+export const MODE_FILTERS = [
+  { value: '', label: 'All modes' },
+  { value: 'classic', label: 'Classic' },
+  { value: 'arena', label: 'Arena (TDM)' },
+  { value: 'clash_squad', label: 'Clash Squad' }
+];
+
+/** Registration statuses (MATCH_REGISTRATION_STATUS): active teams are `paid`, cancelled ones `refund`. */
+export const REGISTRATION_FILTERS = [
+  { value: '', label: 'All' },
+  { value: 'paid', label: 'Active' },
+  { value: 'refund', label: 'Cancelled' }
+];
+
+/** The happy path, in order (cancelled is shown apart). */
+export const LIFECYCLE = [
+  { status: 'open', label: 'Open', at: 'createdAt' },
+  { status: 'live', label: 'Live', at: 'startedAt' },
+  { status: 'processing', label: 'Results', at: 'processingAt' },
+  { status: 'completed', label: 'Completed', at: 'completedAt' },
+  { status: 'settled', label: 'Escrow cleared', at: 'balanceTransfer.transferredAt' }
+];
+
+/** What a completed match still holds in escrow, in paise. */
+export const escrowHeld = (m) => Math.max(0, m?.wallet?.balance ?? 0);
+
+/**
+ * A completed match whose leftover balance has not been moved out of escrow
+ * yet (MatchService.transferBalance): paid match → revenue, free → expense.
+ */
+export const needsTransfer = (m) => m?.status === 'completed' && !m.balanceTransfer && escrowHeld(m) > 0;
+
+/** Where the leftover goes when transferred. */
+export const transferTarget = (m) =>
+  m?.entryFee > 0
+    ? { walletType: 'platform_revenue', label: 'Platform revenue' }
+    : { walletType: 'platform_expense', label: 'Platform expense (unused prize funding)' };
+
 // MATCH_CONFIG / match.schema limits.
 export const TITLE_MAX = 120;
 export const ROOM_DETAIL_MAX = 50;
 export const CANCEL_REASON_MAX = 300;
 export const MAX_REWARDS = 100;
 export const MAX_PAISE = 100_000_000; // ₹10,00,000 per amount (match.schema paiseSchema)
+export const MAX_RESEND = 100; // resendRoomDetailsSchema: per list
+export const TELEGRAM_ID_MAX = 40;

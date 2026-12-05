@@ -1,4 +1,4 @@
-import { Ban, CheckCheck, Hourglass, KeyRound, Loader2, Play, Send, Trash2, UserX } from 'lucide-react';
+import { ArrowRightLeft, Ban, CheckCheck, Hourglass, KeyRound, Loader2, Play, Send, Trash2, UserX } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -15,9 +15,17 @@ import {
   useCancelRegistrationMutation,
   useProcessMatchMutation,
   useResendRoomDetailsMutation,
-  useStartMatchMutation
+  useStartMatchMutation,
+  useTransferBalanceMutation
 } from '../api/matchesApi';
-import { CANCEL_REASON_MAX, ROOM_DETAIL_MAX } from '../config/match.config';
+import {
+  CANCEL_REASON_MAX,
+  escrowHeld,
+  MAX_RESEND,
+  ROOM_DETAIL_MAX,
+  TELEGRAM_ID_MAX,
+  transferTarget
+} from '../config/match.config';
 import { formatINR } from '../utils/format';
 
 const Spinner = () => <Loader2 size={18} className="animate-spin" />;
@@ -171,13 +179,20 @@ export function ProcessingDialog({ match, open, onClose, onDone }) {
   );
 }
 
-/** `unpaidWinners`: teams with winnings not yet paid (null while unknown). */
-export function CompleteDialog({ match, unpaidWinners, open, onClose, onDone }) {
-  const [submit, { isLoading, error }] = useAction(useCompleteMatchMutation, onDone, () => ({
-    tone: 'ok',
-    text: 'Match completed. Results are final.'
-  }));
-  const blocked = unpaidWinners > 0;
+/**
+ * The backend completes a match only when every team on the leaderboard has
+ * a saved result and every winner is paid. `pendingResults` / `unpaidWinners`
+ * come from the board (null while unknown).
+ */
+export function CompleteDialog({ match, pendingResults, unpaidWinners, open, onClose, onDone }) {
+  const [submit, { isLoading, error }] = useAction(useCompleteMatchMutation, onDone, (res) => {
+    const held = res?.wallet?.balance ?? 0;
+    return {
+      tone: 'ok',
+      text: `Match completed. Results are final.${held > 0 ? ` ${formatINR(held)} is left in escrow — transfer it next.` : ''}`
+    };
+  });
+  const blocked = pendingResults > 0 || unpaidWinners > 0;
   return (
     <Modal
       open={open}
@@ -200,18 +215,86 @@ export function CompleteDialog({ match, unpaidWinners, open, onClose, onDone }) 
         {error && <FormAlert title="Couldn't complete the match">{error.message}</FormAlert>}
         <MatchName match={match} />
         {blocked ? (
-          <FormAlert tone="warn" title={`${plural(unpaidWinners, 'winner')} not paid yet`}>
-            Every team with winnings must be paid before the match can be completed.{' '}
+          <FormAlert
+            tone="warn"
+            title={
+              pendingResults > 0 ? `${plural(pendingResults, 'team')} without a result` : `${plural(unpaidWinners, 'winner')} not paid yet`
+            }
+          >
+            {pendingResults > 0 && 'Save a rank (or disqualify) every team on the leaderboard. '}
+            {unpaidWinners > 0 && 'Every team with winnings must be paid. '}
             <Link to={`/admin/leaderboard/${match._id}`} className="font-semibold underline underline-offset-2">
-              Open the leaderboard
-            </Link>{' '}
-            to pay them.
+              Open results &amp; payouts
+            </Link>
+            .
           </FormAlert>
         ) : (
           <p className="text-sm text-muted">
-            Every winner has been paid. Completing locks the results for good — this cannot be undone.
+            Every team has a result and every winner has been paid. Completing locks the results for good and publishes them to
+            players — this cannot be undone. Whatever is left in escrow can then be transferred out.
           </p>
         )}
+      </div>
+    </Modal>
+  );
+}
+
+/* ------------------------------------------------------------- transfer */
+
+/**
+ * Moves a completed match's leftover escrow out, once (MatchService.transferBalance):
+ * a paid match's unspent entry fees become platform revenue; a free match's
+ * unused prize funding goes back to platform expense.
+ */
+export function TransferBalanceDialog({ match, open, onClose, onDone }) {
+  const held = escrowHeld(match);
+  const target = transferTarget(match);
+  const [submit, { isLoading, error }] = useAction(useTransferBalanceMutation, onDone, (res) => ({
+    tone: 'ok',
+    text: `${formatINR(res?.amount ?? held)} moved out of escrow to ${
+      res?.walletType === 'platform_expense' ? 'platform expense (unused prize funding returned)' : 'platform revenue'
+    }.`
+  }));
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      busy={isLoading}
+      title="Transfer escrow balance"
+      icon={ArrowRightLeft}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isLoading}>
+            Not now
+          </Button>
+          <Button onClick={() => submit(match._id)} disabled={isLoading || held <= 0}>
+            {isLoading ? <Spinner /> : <ArrowRightLeft size={18} />} Transfer {formatINR(held)}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {error && <FormAlert title="Couldn't transfer the balance">{error.message}</FormAlert>}
+        <MatchName match={match} />
+        <dl className="divide-y divide-line border border-line text-sm">
+          <div className="flex justify-between gap-3 px-3 py-2">
+            <dt className="text-muted">{match.entryFee ? 'Collected (entry fees)' : 'Collected (prize funding)'}</dt>
+            <dd className="font-semibold tabular-nums">{formatINR(match.wallet?.credit)}</dd>
+          </div>
+          <div className="flex justify-between gap-3 px-3 py-2">
+            <dt className="text-muted">Paid out (winnings, refunds)</dt>
+            <dd className="font-semibold tabular-nums">− {formatINR(match.wallet?.debit)}</dd>
+          </div>
+          <div className="flex justify-between gap-3 bg-surface-2 px-3 py-2">
+            <dt className="font-semibold">Left in escrow</dt>
+            <dd className="font-display text-lg leading-none font-bold tabular-nums">{formatINR(held)}</dd>
+          </div>
+        </dl>
+        <p className="text-sm text-muted">
+          It moves to <span className="font-semibold text-fg">{target.label}</span> in one ledger entry. This can only happen once
+          per match and cannot be undone.
+        </p>
       </div>
     </Modal>
   );
@@ -434,12 +517,40 @@ export function CancelTeamDialog({ match, registration, open, onClose, onDone })
 
 /* --------------------------------------------------------------- resend */
 
-export function ResendRoomDialog({ match, registrationIds, open, onClose, onDone }) {
+/** "123, 456\n789" → unique trimmed ids. */
+const parseTelegramIds = (text) => [...new Set(text.split(/[\s,;]+/).map((s) => s.trim()).filter(Boolean))];
+
+/**
+ * Sends the room ID and password again. With `registrationIds` (rows picked
+ * in Registrations) it sends to those; without, the admin types Telegram ids.
+ */
+export function ResendRoomDialog({ match, registrationIds = [], open, onClose, onDone }) {
+  const byTeams = registrationIds.length > 0;
+  const [text, setText] = useState('');
+  const [touched, setTouched] = useState(false);
+  const telegramIds = byTeams ? [] : parseTelegramIds(text);
+  const count = byTeams ? registrationIds.length : telegramIds.length;
+  const idError = byTeams
+    ? null
+    : telegramIds.length === 0
+      ? 'Enter at least one Telegram ID.'
+      : telegramIds.length > MAX_RESEND
+        ? `Send to ${MAX_RESEND} or fewer at once.`
+        : telegramIds.some((id) => id.length > TELEGRAM_ID_MAX)
+          ? `A Telegram ID can't be longer than ${TELEGRAM_ID_MAX} characters.`
+          : null;
+
   const [submit, { isLoading, error }] = useAction(useResendRoomDetailsMutation, onDone, (res) => ({
     tone: 'ok',
-    text: `Room details queued for ${plural(res?.notifiedCount ?? registrationIds.length, 'team')}.`
+    text: `Room details queued for ${plural(res?.notifiedCount ?? count, 'team')} on Telegram.`
   }));
-  const count = registrationIds.length;
+
+  const onSend = () => {
+    setTouched(true);
+    if (idError) return;
+    submit({ id: match._id, registrationIds, telegramIds });
+  };
+
   return (
     <Modal
       open={open}
@@ -452,18 +563,37 @@ export function ResendRoomDialog({ match, registrationIds, open, onClose, onDone
           <Button variant="ghost" onClick={onClose} disabled={isLoading}>
             Cancel
           </Button>
-          <Button onClick={() => submit({ id: match._id, registrationIds })} disabled={isLoading || count === 0}>
-            {isLoading ? <Spinner /> : <Send size={18} />} Send to {count}
+          <Button onClick={onSend} disabled={isLoading || (touched && Boolean(idError))}>
+            {isLoading ? <Spinner /> : <Send size={18} />} Send{count ? ` to ${count}` : ''}
           </Button>
         </>
       }
     >
       <div className="space-y-4">
         {error && <FormAlert title="Couldn't send">{error.message}</FormAlert>}
-        <p className="text-sm text-muted">
-          The current room ID and password go out again on Telegram to the {plural(count, 'selected team')}. Use it when a player
-          says they never got the message.
-        </p>
+        {byTeams ? (
+          <p className="text-sm text-muted">
+            The current room ID and password go out again on Telegram to the {plural(count, 'selected team')}. Use it when a
+            player says they never got the message.
+          </p>
+        ) : (
+          <Field
+            id="resend-telegram"
+            label="Telegram IDs"
+            error={touched ? idError : null}
+            hint="One or more, separated by commas, spaces or new lines. Only players with an active team in this match get it."
+          >
+            <textarea
+              id="resend-telegram"
+              rows={4}
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="e.g. 5839201744, 7710022001"
+              className={`resize-y font-mono ${controlCls(touched && idError)}`}
+              {...describedBy('resend-telegram', touched && idError, true)}
+            />
+          </Field>
+        )}
       </div>
     </Modal>
   );

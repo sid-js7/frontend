@@ -30,6 +30,11 @@ src/
     contact/      contact page + validated form
     auth/         admin sign-in, session, guards
     admin/        admin shell (layout, sidebar) + shared admin UI (Panel, Modal, Pagination, Flash, form kit)
+    dashboard/    /admin home — health alerts, balances and books (GET /app/dashboard/summary), money flow
+                  charts, deposits and tournaments for 7D/30D/90D/12M (flows, payments, tournaments; India
+                  time, paise). Charts are hand-built SVG (TimeChart) with hover, arrow-key reading and a
+                  table view; series colours are --series-1/--series-2 in index.css. Refresh sends
+                  refresh=true so the backend recomputes instead of serving its cache.
     matches/      /admin/matches — list, create, edit, delete, start, cancel (refunds every team), registrations
                   (money is sent to the API in paise: ₹1 = 100; rules mirror backend MATCH_CONFIG / MatchService)
     leaderboard/  /admin/leaderboard — the board is built by the backend when a match moves to processing;

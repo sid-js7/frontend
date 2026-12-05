@@ -1,5 +1,6 @@
 import {
   ArrowLeft,
+  ArrowRightLeft,
   Ban,
   CheckCheck,
   CheckCircle2,
@@ -33,6 +34,7 @@ import { isObjectId, useGetMatchQuery, useListRegistrationsQuery } from '../api/
 import {
   CancelMatchDialog,
   CompleteDialog,
+  TransferBalanceDialog,
   DeleteMatchDialog,
   ProcessingDialog,
   CancelTeamDialog,
@@ -41,7 +43,15 @@ import {
 } from '../components/MatchDialogs';
 import RegistrationsPanel from '../components/RegistrationsPanel';
 import StatusBadge, { SlotsBar } from '../components/StatusBadge';
-import { CANCELLABLE_STATUSES, DELETABLE_STATUSES, REWARD_TYPES, ROOM_STATUSES, TEAM_CANCELLABLE_STATUSES } from '../config/match.config';
+import {
+  CANCELLABLE_STATUSES,
+  DELETABLE_STATUSES,
+  escrowHeld,
+  needsTransfer,
+  REWARD_TYPES,
+  ROOM_STATUSES,
+  TEAM_CANCELLABLE_STATUSES
+} from '../config/match.config';
 import { formatDateTime, formatINR, matchSummary, relative } from '../utils/format';
 
 const TYPE_LABEL = Object.fromEntries(REWARD_TYPES.map((t) => [t.value, t.label]));
@@ -57,6 +67,8 @@ export default function MatchDetailPage() {
   // Completing needs every winner paid: read the board while processing.
   const boardQ = useGetLeaderboardQuery(matchId, { skip: !valid || s !== 'processing' });
   const unpaidWinners = s === 'processing' && boardQ.data ? unpaidWinnersOf(boardQ.data).length : null;
+  const pendingResults =
+    s === 'processing' && boardQ.data ? boardQ.data.filter((t) => (t.result ?? 'pending') === 'pending').length : null;
 
   // Delete is only possible if nobody ever registered (refunded entries count).
   const mayDelete = DELETABLE_STATUSES.includes(s) && match?.filledSlots === 0;
@@ -152,6 +164,11 @@ export default function MatchDetailPage() {
                   <CheckCheck size={16} /> Complete
                 </Button>
               </>
+            )}
+            {needsTransfer(match) && (
+              <Button onClick={() => setDialog({ type: 'transfer' })}>
+                <ArrowRightLeft size={18} /> Transfer {formatINR(escrowHeld(match))}
+              </Button>
             )}
             {(s === 'live' || s === 'completed') && (
               <Button to={`/admin/leaderboard/${match._id}`} variant="outline">
@@ -262,6 +279,8 @@ export default function MatchDetailPage() {
             matchId={match._id}
             canResend={hasRoom && Boolean(match.roomDetails?.id)}
             onResend={(registrationIds, clear) => setDialog({ type: 'resend', registrationIds, clear })}
+            onResendByTelegram={() => setDialog({ type: 'resend', registrationIds: [] })}
+            className="max-h-[40rem]"
             matchStatus={s}
             canCancelTeam={TEAM_CANCELLABLE_STATUSES.includes(s)}
             onCancelTeam={(registration) => setDialog({ type: 'cancel-team', registration })}
@@ -273,8 +292,9 @@ export default function MatchDetailPage() {
       {dialog?.type === 'start' && <StartMatchDialog open match={match} onClose={close} onDone={done} />}
       {dialog?.type === 'processing' && <ProcessingDialog open match={match} onClose={close} onDone={done} />}
       {dialog?.type === 'complete' && (
-        <CompleteDialog open match={match} unpaidWinners={unpaidWinners} onClose={close} onDone={done} />
+        <CompleteDialog open match={match} pendingResults={pendingResults} unpaidWinners={unpaidWinners} onClose={close} onDone={done} />
       )}
+      {dialog?.type === 'transfer' && <TransferBalanceDialog open match={match} onClose={close} onDone={done} />}
       {dialog?.type === 'cancel' && <CancelMatchDialog open match={match} onClose={close} onDone={done} />}
       {dialog?.type === 'delete' && (
         <DeleteMatchDialog

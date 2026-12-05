@@ -19,7 +19,7 @@ const AdminLoginPage = lazy(() => import('@/features/auth/pages/AdminLoginPage')
 const ForcedPasswordChangePage = lazy(() => import('@/features/auth/pages/ForcedPasswordChangePage'));
 const ForgotPasswordPage = lazy(() => import('@/features/auth/pages/ForgotPasswordPage'));
 const ResetPasswordPage = lazy(() => import('@/features/auth/pages/ResetPasswordPage'));
-const DashboardPage = lazy(() => import('@/features/admin/pages/DashboardPage'));
+const DashboardPage = lazy(() => import('@/features/dashboard/pages/DashboardPage'));
 const SecurityPage = lazy(() => import('@/features/admin/pages/SecurityPage'));
 const ComingSoonPage = lazy(() => import('@/features/admin/pages/ComingSoonPage'));
 const MatchesPage = lazy(() => import('@/features/matches/pages/MatchesPage'));

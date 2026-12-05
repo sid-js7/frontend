@@ -12,30 +12,33 @@ const unwrapPage = (res) => ({
   items: Array.isArray(res?.data) ? res.data : [],
   pagination: res?.meta?.pagination ?? { page: 1, totalPages: 1, totalDocs: 0 }
 });
+/** Drops empty values: the backend's query schemas are strict. */
+const compact = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
-const api = baseApi.enhanceEndpoints({ addTagTypes: ['Match', 'Registration', 'Leaderboard'] });
+const api = baseApi.enhanceEndpoints({ addTagTypes: ['Match', 'Registration', 'Leaderboard', 'Dashboard'] });
 
 /** Everything a status change can affect. */
 const matchTags = (id) => [
   { type: 'Match', id },
   { type: 'Match', id: 'LIST' }
 ];
+/** Actions that move money also change the dashboard's figures. */
+const moneyTags = (id) => [...matchTags(id), { type: 'Registration', id }, 'Dashboard'];
 
-/** PUT /app/match/:id/<action> with no body. */
-const lifecycle = (build, action) =>
-  build.mutation({
-    query: (id) => ({ url: `/app/match/${idPath(id)}/${action}`, method: 'PUT' }),
-    transformResponse: unwrap,
-    invalidatesTags: (_r, _e, id) => [...matchTags(id), { type: 'Leaderboard', id }]
-  });
-
+/**
+ * Admin match endpoints (backend: routes/v1/app/match.route.js,
+ * register.route.js). Lifecycle:
+ *
+ *   open ─start→ live ─processing→ processing ─complete→ completed ─transfer-balance→ (escrow empty)
+ *   open | live ─cancel→ cancelled (every active team refunded in the same step)
+ */
 export const matchesApi = api.injectEndpoints({
   endpoints: (build) => ({
-    /** GET /app/match — the query schema is strict, so only known filters are sent. */
+    /** GET /app/match → newest first. `fromDate` / `toDate` filter on creation time (ISO). */
     listMatches: build.query({
-      query: ({ page = 1, limit = 15, status, game, mode } = {}) => ({
+      query: ({ page = 1, limit = 20, status, game, mode, fromDate, toDate } = {}) => ({
         url: '/app/match',
-        params: { page, limit, ...(status && { status }), ...(game && { game }), ...(mode && { mode }) }
+        params: compact({ page, limit, status, game, mode, fromDate, toDate })
       }),
       transformResponse: unwrapPage,
       providesTags: (res) => [{ type: 'Match', id: 'LIST' }, ...(res?.items ?? []).map((m) => ({ type: 'Match', id: m._id }))]
@@ -50,7 +53,7 @@ export const matchesApi = api.injectEndpoints({
     createMatch: build.mutation({
       query: (body) => ({ url: '/app/match', method: 'POST', body }),
       transformResponse: unwrap,
-      invalidatesTags: [{ type: 'Match', id: 'LIST' }]
+      invalidatesTags: [{ type: 'Match', id: 'LIST' }, 'Dashboard']
     }),
 
     /** Partial edit of an open match: send only the changed fields. */
@@ -60,14 +63,14 @@ export const matchesApi = api.injectEndpoints({
       invalidatesTags: (_r, _e, { id }) => matchTags(id)
     }),
 
-    /** Only open or cancelled matches nobody ever registered for. */
+    /** Only open or cancelled matches nobody ever registered for. → { id, matchId } */
     deleteMatch: build.mutation({
       query: (id) => ({ url: `/app/match/${idPath(id)}`, method: 'DELETE' }),
       transformResponse: unwrap,
-      invalidatesTags: [{ type: 'Match', id: 'LIST' }]
+      invalidatesTags: [{ type: 'Match', id: 'LIST' }, 'Dashboard']
     }),
 
-    /** → { match, prizeFunding, roomDetailsSent } */
+    /** open → live. Free matches get their prize pool funded. → { match, prizeFunding, roomDetailsSent } */
     startMatch: build.mutation({
       query: ({ id, roomId, roomPassword }) => ({
         url: `/app/match/${idPath(id)}/start`,
@@ -75,23 +78,39 @@ export const matchesApi = api.injectEndpoints({
         body: { roomId, roomPassword }
       }),
       transformResponse: unwrap,
-      invalidatesTags: (_r, _e, { id }) => matchTags(id)
+      invalidatesTags: (_r, _e, { id }) => moneyTags(id)
     }),
 
     /**
-     * live → processing. The backend adds every active team to the leaderboard
-     * in the same step. → { match, leaderboard: { teams, created } }
+     * live → processing. Every active team is put on the leaderboard in the
+     * same step. → { match, leaderboard: { teams, created } }
      */
     processMatch: build.mutation({
       query: (id) => ({ url: `/app/match/${idPath(id)}/processing`, method: 'PUT' }),
       transformResponse: (res) => ({ match: res?.data ?? null, leaderboard: res?.meta?.leaderboard ?? null }),
       invalidatesTags: (_r, _e, id) => [...matchTags(id), { type: 'Leaderboard', id }]
     }),
-    completeMatch: lifecycle(build, 'complete'),
+
+    /** processing → completed, once every team has a result and every winner is paid. */
+    completeMatch: build.mutation({
+      query: (id) => ({ url: `/app/match/${idPath(id)}/complete`, method: 'PUT' }),
+      transformResponse: unwrap,
+      invalidatesTags: (_r, _e, id) => [...moneyTags(id), { type: 'Leaderboard', id }]
+    }),
 
     /**
-     * Cancels the match and every active team in the same step; paid entries
-     * are refunded, free ones just cancelled.
+     * Moves a completed match's leftover escrow out, once: paid match →
+     * platform revenue; free match → back to platform expense.
+     * → { match, amount, walletType, transaction }
+     */
+    transferBalance: build.mutation({
+      query: (id) => ({ url: `/app/match/${idPath(id)}/transfer-balance`, method: 'PUT' }),
+      transformResponse: unwrap,
+      invalidatesTags: (_r, _e, id) => moneyTags(id)
+    }),
+
+    /**
+     * Cancels the match and every active team in the same step.
      * → { match, cancelledRegistrations, refundedRegistrations, refundedAmount, prizeFundingReturned, notificationsSent }
      */
     cancelMatch: build.mutation({
@@ -101,12 +120,12 @@ export const matchesApi = api.injectEndpoints({
         body: reason ? { reason } : {}
       }),
       transformResponse: unwrap,
-      invalidatesTags: (_r, _e, { id }) => [...matchTags(id), { type: 'Registration', id }]
+      invalidatesTags: (_r, _e, { id }) => moneyTags(id)
     }),
 
     /**
-     * Cancels one team and refunds its entry (open match: the slot is freed
-     * and the match stays open; cancelled match: a leftover active team).
+     * Cancels one team and refunds its entry (open match: the slot is freed;
+     * cancelled match: a team left active).
      * → { registrationId, slot, amount, match: { status, filledSlots, totalSlots }, notificationSent }
      */
     cancelRegistration: build.mutation({
@@ -116,22 +135,24 @@ export const matchesApi = api.injectEndpoints({
         body: reason ? { reason } : {}
       }),
       transformResponse: unwrap,
-      invalidatesTags: (_r, _e, { matchId }) => [...matchTags(matchId), { type: 'Registration', id: matchId }]
+      invalidatesTags: (_r, _e, { matchId }) => moneyTags(matchId)
     }),
 
+    /** Resend to registrations and/or Telegram ids (max 100 each). → { notifiedCount, match } */
     resendRoomDetails: build.mutation({
-      query: ({ id, registrationIds }) => ({
+      query: ({ id, registrationIds = [], telegramIds = [] }) => ({
         url: `/app/match/${idPath(id)}/resend-room-details`,
         method: 'PUT',
-        body: { registrationIds }
+        body: { registrationIds, telegramIds }
       }),
       transformResponse: unwrap
     }),
 
+    /** GET /app/register — teams of a match. `status`: 'paid' (active) | 'refund'. */
     listRegistrations: build.query({
-      query: ({ matchId, page = 1, limit = 25 }) => ({
+      query: ({ matchId, page = 1, limit = 25, status, telegramId }) => ({
         url: '/app/register',
-        params: { match: idPath(matchId), page, limit }
+        params: compact({ match: idPath(matchId), page, limit, status, telegramId })
       }),
       transformResponse: unwrapPage,
       providesTags: (_r, _e, { matchId }) => [{ type: 'Registration', id: matchId }]
@@ -148,6 +169,7 @@ export const {
   useStartMatchMutation,
   useProcessMatchMutation,
   useCompleteMatchMutation,
+  useTransferBalanceMutation,
   useCancelMatchMutation,
   useCancelRegistrationMutation,
   useResendRoomDetailsMutation,

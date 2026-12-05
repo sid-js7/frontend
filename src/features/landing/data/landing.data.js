@@ -20,14 +20,6 @@ export const TICKER = [
   'Vikendi'
 ];
 
-/** Hero "live lobby" card (sample). */
-export const SAMPLE_STANDINGS = [
-  { team: 'Night Wolves', kills: 18, pts: 42 },
-  { team: 'Rudra Squad', kills: 15, pts: 37 },
-  { team: 'Red Vipers', kills: 11, pts: 31 },
-  { team: 'Team Ignite', kills: 9, pts: 26 }
-];
-
 /** Sample lobbies; `startsIn` is minutes from page load. */
 export const SAMPLE_LOBBIES = [
   { id: 'l1', game: 'BGMI', title: 'Erangel Squad Showdown', mode: 'Squad · TPP', entry: 50, prize: 5000, filled: 82, slots: 100, startsIn: 25 },

@@ -1,4 +1,4 @@
-import { Send, ShieldCheck, Swords, Zap } from 'lucide-react';
+import { CalendarClock, KeyRound, Send, ShieldCheck } from 'lucide-react';
 import { useRef } from 'react';
 
 import Button from '@/shared/components/ui/Button';
@@ -9,9 +9,9 @@ import { STATS, TICKER } from '../data/landing.data';
 import HeroVisual from './HeroVisual';
 
 const TRUST = [
-  { icon: ShieldCheck, text: 'Anti-cheat reviewed' },
-  { icon: Zap, text: 'Fast UPI payouts' },
-  { icon: Swords, text: 'Daily lobbies' }
+  { icon: KeyRound, text: 'Private custom rooms' },
+  { icon: ShieldCheck, text: 'Results checked by admins' },
+  { icon: CalendarClock, text: 'New lobbies every day' }
 ];
 
 export default function Hero() {
@@ -26,9 +26,10 @@ export default function Hero() {
       tl.from('[data-h="chip"]', { y: 12, autoAlpha: 0, duration: 0.4 })
         .from('[data-h="line"]', { yPercent: 105, duration: 0.7, stagger: 0.08 }, 0.05)
         .from('[data-h="fade"]', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.06 }, 0.35)
-        .from('[data-hv="card"]', { y: 30, rotate: -2, autoAlpha: 0, duration: 0.7 }, 0.25)
-        .from('[data-hv="toast"]', { scale: 0.8, autoAlpha: 0, duration: 0.45, stagger: 0.12, ease: 'back.out(2)' }, 0.65)
-        .from('[data-hv="bar"]', { scaleX: 0, duration: 0.8, stagger: 0.06, ease: 'power2.out' }, 0.6)
+        .from('[data-hv="radar"]', { scale: 0.85, autoAlpha: 0, duration: 0.8 }, 0.2)
+        .from('[data-hv="blip"]', { scale: 0, autoAlpha: 0, duration: 0.35, stagger: 0.04, ease: 'back.out(3)' }, 0.55)
+        .from('[data-hv="card"]', { y: 24, autoAlpha: 0, duration: 0.6 }, 0.45)
+        .from('[data-hv="slot"]', { scaleY: 0, duration: 0.3, stagger: 0.02, ease: 'power2.out' }, 0.7)
         .from('[data-h="stat"]', { y: 14, autoAlpha: 0, duration: 0.4, stagger: 0.05 }, 0.55);
 
       // Count stats up from 0 (final value is already in the markup).
@@ -76,38 +77,38 @@ export default function Hero() {
               className="inline-flex items-center gap-2 border border-line bg-surface/70 px-3 py-1.5 text-xs font-semibold text-muted backdrop-blur"
             >
               <span className="h-2 w-2 animate-blink rounded-full bg-brand" />
-              Daily tournaments · <span className="text-fg">BGMI</span> · <span className="text-fg">Free Fire</span>
+              Custom-room tournaments · <span className="text-fg">BGMI</span> · <span className="text-fg">Free Fire</span>
             </p>
 
-            <h1 className="mt-5 text-[clamp(3.1rem,15vw,6.5rem)] leading-[0.9] md:text-[clamp(3.6rem,7.6vw,7.25rem)]">
+            <h1 className="mt-5 text-[clamp(2.9rem,14vw,6.25rem)] leading-[0.9] md:text-[clamp(3.4rem,7vw,6.75rem)]">
               <span className="block overflow-hidden pb-1">
                 <span data-h="line" className="block">
-                  Drop in.
+                  Squad up.
                 </span>
               </span>
               <span className="block overflow-hidden pb-1">
                 <span data-h="line" className="text-brand-gradient block pr-2 italic">
-                  Dominate.
+                  Lock in.
                 </span>
               </span>
               <span className="block overflow-hidden pb-1">
                 <span data-h="line" className="block">
-                  Get paid.
+                  Top the board.
                 </span>
               </span>
             </h1>
 
             <p data-h="fade" className="mt-5 max-w-lg text-[15px] leading-relaxed text-muted sm:mt-6 sm:text-lg">
-              {SITE.name} runs daily esports tournaments for mobile gamers. Join from Telegram, play in verified custom
-              rooms and get your winnings fast.
+              {SITE.name} hosts BGMI and Free Fire tournaments in private custom rooms, every day. Pick a lobby in our
+              Telegram bot, get the room ID the moment it goes live, and climb a leaderboard decided by placement and kills.
             </p>
 
             <div data-h="fade" className="mt-7 flex gap-3 sm:mt-8">
               <Button href={SITE.telegramBotUrl} size="responsive" className="flex-1 sm:flex-none">
-                <Send size={18} /> Play now
+                <Send size={18} /> Open the bot
               </Button>
               <Button to="/#lobbies" variant="outline" size="responsive" className="flex-1 sm:flex-none">
-                See lobbies
+                Browse lobbies
               </Button>
             </div>
 

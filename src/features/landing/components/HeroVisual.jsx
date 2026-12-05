@@ -1,77 +1,130 @@
-import { CheckCircle2, KeyRound } from 'lucide-react';
+import { Crosshair, KeyRound, Radio } from 'lucide-react';
 
-import { SAMPLE_STANDINGS } from '../data/landing.data';
+/*
+ * Hero visual: a lobby "radar". Each blip is a squad that has locked in;
+ * the sweep keeps turning while the lobby fills. Sample data, labelled so.
+ */
+const TOTAL = 25;
+const LOCKED = 18;
+const YOU = 11; // the blip highlighted as "your squad"
 
-/** Product-style preview: a live lobby card with two floating notifications (sample data). */
+// Golden-angle spiral: evenly spread, deterministic positions (no layout shift).
+const BLIPS = Array.from({ length: LOCKED }, (_, i) => {
+  const angle = (i * 137.508 * Math.PI) / 180;
+  const r = 0.3 + 0.58 * Math.sqrt((i + 0.5) / LOCKED);
+  return { left: 50 + r * 44 * Math.cos(angle), top: 50 + r * 44 * Math.sin(angle), delay: (i % 6) * 0.45 };
+});
+
+const TICKS = Array.from({ length: 36 }, (_, i) => i * 10);
+
 export default function HeroVisual() {
-  const top = SAMPLE_STANDINGS[0].pts;
   return (
-    <div className="relative mx-auto w-full max-w-md sm:pt-12 sm:pb-12">
-      {/* glow plate */}
-      <div aria-hidden="true" className="absolute inset-x-6 top-4 -bottom-3 sm:top-16 sm:bottom-6 -rotate-3 brand-gradient opacity-90 blur-[2px]" />
+    <div className="relative mx-auto w-full max-w-md">
+      <div data-hv="radar" className="relative mx-auto aspect-square w-full max-w-[17rem] sm:max-w-[22rem]">
+        {/* soft glow behind the scope */}
+        <div aria-hidden="true" className="absolute inset-[8%] rounded-full bg-brand/25 blur-3xl" />
 
-      <div data-hv="card" className="hud relative border border-line bg-surface shadow-ink">
-        <div className="flex items-center justify-between gap-3 border-b border-line px-4 py-3 sm:px-5">
-          <div>
-            <p className="font-display text-xl leading-none font-bold tracking-wide text-fg uppercase">Erangel Squad Finals</p>
-            <p className="mt-1 text-xs text-muted">BGMI · Classic · TPP · Sample lobby</p>
+        <div className="absolute inset-0 overflow-hidden rounded-full border border-line bg-surface/80 shadow-ink backdrop-blur">
+          {/* rings, crosshair and bearing ticks */}
+          <svg aria-hidden="true" viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
+            <g fill="none" stroke="var(--border)" strokeWidth="0.6">
+              <circle cx="100" cy="100" r="88" />
+              <circle cx="100" cy="100" r="62" strokeDasharray="2 3" />
+              <circle cx="100" cy="100" r="36" />
+              <line x1="100" y1="8" x2="100" y2="192" />
+              <line x1="8" y1="100" x2="192" y2="100" />
+            </g>
+            <g stroke="var(--muted)" strokeOpacity="0.5" strokeWidth="0.8">
+              {TICKS.map((deg) => (
+                <line key={deg} x1="100" y1={deg % 90 === 0 ? 3 : 5} x2="100" y2="9" transform={`rotate(${deg} 100 100)`} />
+              ))}
+            </g>
+          </svg>
+
+          {/* rotating sweep */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 animate-sweep rounded-full"
+            style={{
+              background:
+                'conic-gradient(from 0deg, transparent 0deg, transparent 285deg, color-mix(in oklab, var(--brand) 12%, transparent) 330deg, color-mix(in oklab, var(--brand) 55%, transparent) 360deg)'
+            }}
+          />
+
+          {/* squads that have locked in */}
+          {BLIPS.map((b, i) => {
+            const you = i === YOU;
+            return (
+              <span
+                key={i}
+                data-hv="blip"
+                aria-hidden="true"
+                className="absolute -translate-x-1/2 -translate-y-1/2"
+                style={{ left: `${b.left}%`, top: `${b.top}%` }}
+              >
+                <span
+                  className={`absolute inset-0 animate-ping-soft rounded-full ${you ? 'bg-gold' : 'bg-brand'}`}
+                  style={{ animationDelay: `${b.delay}s` }}
+                />
+                <span className={`relative block rounded-full ${you ? 'h-2.5 w-2.5 bg-gold ring-2 ring-gold/30' : 'h-1.5 w-1.5 bg-brand'}`} />
+                {you && (
+                  <span className="absolute top-1/2 left-full ml-2 -translate-y-1/2 border border-gold/50 bg-bg/90 px-1.5 py-px font-display text-[10px] font-bold tracking-widest whitespace-nowrap text-gold uppercase">
+                    Your squad
+                  </span>
+                )}
+              </span>
+            );
+          })}
+
+          {/* centre readout */}
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 border border-line bg-bg/85 px-3 py-2 text-center backdrop-blur sm:px-4">
+            <p className="font-display text-3xl leading-none font-extrabold tabular-nums sm:text-4xl">
+              {LOCKED}
+              <span className="text-lg text-muted sm:text-xl">/{TOTAL}</span>
+            </p>
+            <p className="mt-1 font-display text-[10px] font-bold tracking-[0.2em] text-muted uppercase">Squads locked</p>
           </div>
-          <span className="inline-flex items-center gap-1.5 bg-brand px-2 py-1 font-display text-xs font-bold tracking-widest text-white uppercase">
-            <span className="h-1.5 w-1.5 animate-blink rounded-full bg-white" /> Live
+        </div>
+      </div>
+
+      {/* next drop */}
+      <div data-hv="card" className="hud relative mt-5 border border-line bg-surface sm:mt-6">
+        <div className="flex items-start justify-between gap-3 px-4 pt-3.5 sm:px-5">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 font-display text-[11px] font-bold tracking-[0.2em] text-brand uppercase">
+              <Radio size={12} /> Next drop
+            </p>
+            <p className="mt-1 truncate font-display text-xl leading-none font-bold tracking-wide uppercase">Erangel · Squad · TPP</p>
+          </div>
+          <span className="shrink-0 border border-line px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-muted uppercase">
+            Sample
           </span>
         </div>
 
-        <ol className="divide-y divide-line">
-          {SAMPLE_STANDINGS.map((r, i) => (
-            <li key={r.team} className="flex items-center gap-3 px-4 py-2.5 sm:px-5 sm:py-3">
-              <span
-                className={`grid h-7 w-7 shrink-0 -skew-x-6 place-items-center font-display text-base font-bold ${
-                  i === 0 ? 'bg-gold text-black' : 'bg-surface-2 text-muted'
-                }`}
-              >
-                {i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate font-display text-lg leading-none font-bold tracking-wide text-fg uppercase">{r.team}</p>
-                <div className="mt-1.5 h-1 bg-surface-2">
-                  <div data-hv="bar" className="h-full origin-left bg-brand" style={{ width: `${(r.pts / top) * 100}%` }} />
-                </div>
-              </div>
-              <span className="hidden text-xs text-muted min-[380px]:block">{r.kills} kills</span>
-              <span className="w-9 text-right font-display text-2xl leading-none font-bold text-fg">{r.pts}</span>
-            </li>
-          ))}
-        </ol>
+        <div className="px-4 pt-3 sm:px-5">
+          <div className="flex h-1.5 gap-[3px]" role="img" aria-label={`${LOCKED} of ${TOTAL} slots filled`}>
+            {Array.from({ length: TOTAL }, (_, i) => (
+              <span key={i} data-hv="slot" className={`flex-1 ${i < LOCKED ? 'bg-brand' : 'bg-surface-2'}`} />
+            ))}
+          </div>
+        </div>
 
-        <div className="border-t border-line bg-surface-2 px-4 py-2.5 sm:px-5 sm:py-3">
-          <p className="text-xs text-muted">
-            Prize pool <span className="ml-1 font-display text-2xl font-bold text-gold">₹10,000</span>
-          </p>
-        </div>
-      </div>
-
-      {/* Floating notifications */}
-      <div
-        data-hv="toast"
-        className="absolute top-0 left-2 hidden animate-float sm:flex items-center gap-2.5 border border-line bg-surface px-3.5 py-2.5 shadow-ink sm:-left-6"
-      >
-        <CheckCircle2 size={20} className="text-up" />
-        <div className="leading-tight">
-          <p className="text-[11px] text-muted">Winnings credited</p>
-          <p className="font-display text-lg font-bold text-fg">+ ₹2,500</p>
-        </div>
-      </div>
-      <div
-        data-hv="toast"
-        className="absolute right-2 bottom-0 hidden animate-float sm:flex items-center gap-2.5 border border-line bg-surface px-3.5 py-2.5 shadow-ink [animation-delay:-3s] sm:-right-6"
-      >
-        <span className="grid h-8 w-8 place-items-center bg-brand/10 text-brand">
-          <KeyRound size={16} />
-        </span>
-        <div className="leading-tight">
-          <p className="text-[11px] text-muted">Room details sent</p>
-          <p className="font-display text-lg font-bold text-fg">ID 48291 · GG77</p>
-        </div>
+        <dl className="mt-3 grid grid-cols-2 border-t border-line text-xs">
+          <div className="flex items-center gap-2 px-3 py-2.5 sm:px-5">
+            <KeyRound size={14} className="shrink-0 text-brand" />
+            <div className="min-w-0">
+              <dt className="text-muted">Room ID</dt>
+              <dd className="font-semibold text-fg">On Telegram at start</dd>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 border-l border-line px-3 py-2.5 sm:px-5">
+            <Crosshair size={14} className="shrink-0 text-brand" />
+            <div className="min-w-0">
+              <dt className="text-muted">Ranked by</dt>
+              <dd className="font-semibold text-fg">Placement + kills</dd>
+            </div>
+          </div>
+        </dl>
       </div>
     </div>
   );

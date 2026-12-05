@@ -25,7 +25,7 @@ const env = import.meta.env;
 
 export const SITE = Object.freeze({
   name: 'GraxArena',
-  tagline: 'Drop in. Dominate. Get paid.',
+  tagline: 'Squad up. Lock in. Top the board.',
   legalEntity: 'GraxArena',
   telegramBotUrl: safeUrl(env.VITE_TELEGRAM_BOT_URL, {
     fallback: 'https://t.me/GraxArenaBot',

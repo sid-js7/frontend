@@ -84,7 +84,7 @@ export default function RewardsEditor({ rewards, onChange, rowErrors = {}, error
 
               <div className="col-span-2 min-w-0 sm:col-span-1">
                 <label htmlFor={`${id}-amount`} className={small}>
-                  {r.rewardType === 'item' ? 'Value' : 'Amount'} (₹){r.basis === 'kill' ? ' per kill' : ''}
+                  Amount (₹){r.basis === 'kill' ? ' per kill' : ''}
                 </label>
                 <div className="relative mt-1">
                   <span className="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-muted">₹</span>
@@ -118,10 +118,7 @@ export default function RewardsEditor({ rewards, onChange, rowErrors = {}, error
                 {err}
               </p>
             )}
-            {!err && r.rewardType === 'item' && (
-              <p className="mt-2 text-xs text-muted">Item prizes count toward the prize pool but are handed out manually, not paid to wallets.</p>
-            )}
-            {!err && r.basis === 'kill' && r.rewardType !== 'item' && players > 0 && (
+            {!err && r.basis === 'kill' && players > 0 && (
               <p className="mt-2 text-xs text-muted">Budgeted for up to {players} kills (one per player in the lobby).</p>
             )}
           </div>
