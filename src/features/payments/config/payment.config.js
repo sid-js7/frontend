@@ -21,6 +21,57 @@ export function extractLinkId(text) {
   return match ? match[0] : String(text ?? '').trim();
 }
 
+/** Our deposit statuses (PAYMENT_STATUS), as admins read them. */
+export const PAYMENT_STATUS = {
+  created: { label: 'Created', tone: 'muted', text: 'Link being created.' },
+  pending: { label: 'Awaiting payment', tone: 'warn', text: 'Link sent; the player has not paid yet.' },
+  paid: { label: 'Paid', tone: 'up', text: 'Credited to the player’s cash wallet.' },
+  cancelled: { label: 'Cancelled', tone: 'muted', text: 'The player or Razorpay cancelled the link unpaid.' },
+  expired: { label: 'Expired', tone: 'muted', text: 'The link expired unpaid.' },
+  failed: { label: 'Failed', tone: 'brand', text: 'No payment link could be created.' },
+  manual_review: { label: 'Manual review', tone: 'brand', text: 'Razorpay’s amounts don’t match: held until someone checks it.' }
+};
+
+export const STATUS_FILTERS = [
+  { value: '', label: 'All' },
+  { value: 'pending', label: 'Awaiting' },
+  { value: 'paid', label: 'Paid' },
+  { value: 'manual_review', label: 'Review' },
+  { value: 'expired', label: 'Expired' },
+  { value: 'cancelled', label: 'Cancelled' },
+  { value: 'failed', label: 'Failed' }
+];
+
+/** How a deposit got credited (PAYMENT_CREDIT_SOURCE). */
+export const CREDIT_SOURCE = {
+  webhook: 'Razorpay webhook',
+  reconcile: 'Reconcile job',
+  admin: 'Admin sync',
+  user: 'Player check'
+};
+
+/** Sync outcomes (PAYMENT_SYNC_OUTCOME) → flash tone. */
+export const OUTCOME_TONE = {
+  credited: 'ok',
+  already_credited: 'ok',
+  awaiting_payment: 'warn',
+  expired: 'warn',
+  cancelled: 'warn',
+  failed: 'warn',
+  manual_review: 'warn',
+  unknown_link: 'warn'
+};
+
+/** Statuses where asking Razorpay again can still change something. */
+export const SYNCABLE = ['created', 'pending', 'expired', 'cancelled', 'failed', 'manual_review'];
+
+/** Player's display name from the populated `userId`. */
+export function playerName(user) {
+  if (!user || typeof user !== 'object') return null;
+  const p = user.profile && typeof user.profile === 'object' ? user.profile : {};
+  return [p.firstName, p.lastName].filter(Boolean).join(' ').trim() || p.username || user.name || null;
+}
+
 /** Razorpay payment link statuses. */
 export const LINK_STATUS = {
   created: { label: 'Awaiting payment', tone: 'warn' },

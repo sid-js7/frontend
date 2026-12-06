@@ -27,9 +27,9 @@ export const ADMIN_NAV = [
   {
     group: 'Finance',
     items: [
-      { label: 'Payments', to: '/admin/payments', icon: Banknote, text: 'Check Razorpay deposits, credit missed ones.' },
+      { label: 'Payments', to: '/admin/payments', icon: Banknote, text: 'Every Razorpay deposit; check and credit missed ones.' },
       { label: 'Transactions', to: '/admin/transactions', icon: ReceiptText, text: 'Every ledger entry, searchable.' },
-      { label: 'Wallets', to: '/admin/wallets', icon: Wallet, text: 'Player balances and adjustments.' }
+      { label: 'Wallets', to: '/admin/wallets', icon: Wallet, text: 'Platform and player balances, ledger history and checks.' }
     ]
   },
   {

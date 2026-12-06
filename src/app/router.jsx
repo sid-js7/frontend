@@ -30,6 +30,10 @@ const LeaderboardIndexPage = lazy(() => import('@/features/leaderboard/pages/Lea
 const LeaderboardPage = lazy(() => import('@/features/leaderboard/pages/LeaderboardPage'));
 const StaffPage = lazy(() => import('@/features/staff/pages/StaffPage'));
 const PaymentsPage = lazy(() => import('@/features/payments/pages/PaymentsPage'));
+const WalletsPage = lazy(() => import('@/features/wallets/pages/WalletsPage'));
+const TransactionsPage = lazy(() => import('@/features/transactions/pages/TransactionsPage'));
+const PlayersPage = lazy(() => import('@/features/players/pages/PlayersPage'));
+const ReferralsPage = lazy(() => import('@/features/referrals/pages/ReferralsPage'));
 
 const soon = (path, title) => ({ path, element: <ComingSoonPage key={path} title={title} /> });
 
@@ -94,10 +98,10 @@ export const router = createBrowserRouter([
               // Payouts live on each match's leaderboard; refunds happen when a match is cancelled.
               { path: 'settlements', element: <Navigate to="/admin/leaderboard" replace /> },
               { path: 'payments', element: <PaymentsPage /> },
-              soon('transactions', 'Transactions'),
-              soon('wallets', 'Wallets'),
-              soon('players', 'Players'),
-              soon('referrals', 'Referrals'),
+              { path: 'transactions', element: <TransactionsPage /> },
+              { path: 'wallets', element: <WalletsPage /> },
+              { path: 'players', element: <PlayersPage /> },
+              { path: 'referrals', element: <ReferralsPage /> },
               { path: 'security', element: <SecurityPage /> },
               {
                 element: <RequireRole roles={['super_admin']} />,
