@@ -13,7 +13,8 @@ export const WALLET_TYPE_LABEL = {
   payout_hold: 'Payouts on hold',
   platform_revenue: 'Platform revenue',
   platform_expense: 'Platform expense',
-  owner_capital: 'Owner capital'
+  owner_capital: 'Owner capital',
+  owner_drawings: 'Owner drawings'
 };
 
 /** One line on what each system wallet is for. */
@@ -24,8 +25,9 @@ export const WALLET_TYPE_HINT = {
   tournament_escrow: 'Entry fees and prize funding held by matches.',
   payout_hold: 'Withdrawals waiting to be paid out.',
   platform_revenue: 'What matches kept after paying winners.',
-  platform_expense: 'Gateway fees, bonuses and prize funding.',
-  owner_capital: 'Money the owner put in.',
+  platform_expense: 'Gateway fees, bonuses, prize funding and bills paid.',
+  owner_capital: 'Money the owner put in (including bills they paid personally).',
+  owner_drawings: 'Money the owner took out of the business.',
   user_cash: 'Withdrawable player balances.',
   user_bonus: 'Bonus balances, usable for entry fees.'
 };
@@ -34,12 +36,13 @@ export const ACCOUNT_LABEL = {
   asset: 'Asset',
   liability: 'Liability',
   equity: 'Equity',
+  contra_equity: 'Contra equity',
   revenue: 'Revenue',
   expense: 'Expense'
 };
 
-/** Assets and expenses grow with debits; every other account with credits. */
-export const isDebitNormal = (accountType) => accountType === 'asset' || accountType === 'expense';
+/** Assets, expenses and owner drawings (contra equity) grow with debits; every other account with credits. */
+export const isDebitNormal = (accountType) => accountType === 'asset' || accountType === 'expense' || accountType === 'contra_equity';
 
 /** How an entry changes its wallet's balance, in paise (signed). */
 export const entryChange = (entry, accountType) => {
@@ -49,7 +52,9 @@ export const entryChange = (entry, accountType) => {
 
 export const EVENT_LABEL = {
   deposit: 'Deposit',
-  withdrawal: 'Withdrawal',
+  withdrawal: 'Withdrawal held',
+  withdrawal_payout: 'Withdrawal paid',
+  withdrawal_refund: 'Withdrawal returned',
   bonus: 'Bonus',
   tournament_entry: 'Entry fee',
   tournament_winnings: 'Winnings',
@@ -57,6 +62,9 @@ export const EVENT_LABEL = {
   tournament_refund: 'Entry refund',
   tournament_prize_return: 'Prize funding returned',
   tournament_revenue: 'Match revenue',
+  capital_injection: 'Owner capital in',
+  operating_expense: 'Bill paid',
+  owner_withdrawal: 'Owner withdrawal',
   reversal: 'Reversal'
 };
 
@@ -71,7 +79,8 @@ export const SYSTEM_ORDER = [
   'payout_hold',
   'platform_revenue',
   'platform_expense',
-  'owner_capital'
+  'owner_capital',
+  'owner_drawings'
 ];
 
 export const walletName = (w) => WALLET_TYPE_LABEL[w?.walletType] ?? w?.walletType ?? 'Wallet';

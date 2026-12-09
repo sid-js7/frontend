@@ -5,15 +5,11 @@ import SectionHeading from '@/shared/components/ui/SectionHeading';
 import { GAMES, SITE } from '@/shared/config/site.config';
 import { useReveal } from '@/shared/hooks/useReveal';
 
+import { GAME_LOOK } from '../data/landing.data';
 import GameArt from './GameArt';
 
-const LOOK = {
-  bgmi: { from: '#ff4d2e', to: '#7a0a17', tag: 'Battle royale' },
-  free_fire: { from: '#ff2d6f', to: '#5b0a2c', tag: 'Battle royale · Clash Squad' }
-};
-
 function GameCard({ game, index }) {
-  const look = LOOK[game.id] ?? { from: '#ff2d4b', to: '#5b0a17', tag: 'Esports' };
+  const look = GAME_LOOK[game.id] ?? GAME_LOOK.default;
   return (
     <div data-reveal style={{ '--d': `${index * 0.1}s` }} className="w-[84%] shrink-0 snap-center sm:w-[62%] md:w-auto">
       <article

@@ -9,7 +9,7 @@ import Button from '@/shared/components/ui/Button';
 import { useGetTransactionQuery } from '../api/walletsApi';
 import { ACCOUNT_LABEL, entryChange, EVENT_LABEL, money, ownerLabel, signedMoney, walletName } from '../utils/wallet.util';
 
-const REF_LABEL = { Payment: 'Deposit', Match: 'Match', Registration: 'Registration', Leaderboard: 'Leaderboard team', Referral: 'Referral', User: 'Player' };
+const REF_LABEL = { Payment: 'Deposit', Withdrawal: 'Withdrawal', Match: 'Match', Registration: 'Registration', Leaderboard: 'Leaderboard team', Referral: 'Referral', User: 'Player' };
 
 /**
  * One ledger transaction (GET /app/transaction/:id): every entry with its
@@ -40,6 +40,8 @@ const refLink = (tx) =>
     ? { to: `/admin/matches/${tx.refId}`, label: 'Open match' }
     : tx.refType === 'Payment'
       ? { to: `/admin/payments?id=${tx.refId}`, label: 'Open deposit' }
+      : tx.refType === 'Withdrawal'
+        ? { to: `/admin/withdrawals?status=all&id=${tx.refId}`, label: 'Open withdrawal' }
       : null;
 
 /** The transaction itself (loading / error / body), for a dialog or a side panel. */

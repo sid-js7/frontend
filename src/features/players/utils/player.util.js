@@ -48,7 +48,13 @@ export const ACTION_LABEL = {
   'payment.flagged_for_review': 'Deposit flagged',
   'payment.cancelled': 'Deposit cancelled',
   'referral.settled': 'Referral settled',
-  'referral.rejected': 'Referral rejected'
+  'referral.rejected': 'Referral rejected',
+  'withdrawal.requested': 'Withdrawal requested',
+  'withdrawal.cancelled': 'Withdrawal cancelled',
+  'withdrawal.claimed': 'Withdrawal claimed',
+  'withdrawal.released': 'Withdrawal released',
+  'withdrawal.paid': 'Withdrawal paid',
+  'withdrawal.rejected': 'Withdrawal rejected'
 };
 
 export const ACTION_OPTIONS = [
@@ -66,7 +72,9 @@ export const ACTION_TONE = {
   'match.registration_cancelled': 'text-warn',
   'user.unbanned': 'text-up',
   'user.email_verified': 'text-up',
-  'referral.settled': 'text-up'
+  'referral.settled': 'text-up',
+  'withdrawal.paid': 'text-up',
+  'withdrawal.rejected': 'text-brand'
 };
 
 export const ACTOR_LABEL = { user: 'Player', admin: 'Staff', system: 'System' };

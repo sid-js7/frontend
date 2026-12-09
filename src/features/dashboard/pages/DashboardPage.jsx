@@ -1,5 +1,6 @@
 import {
   AlertOctagon,
+  ArrowUpRight,
   BadgeIndianRupee,
   BarChart3,
   Gamepad2,
@@ -18,7 +19,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useSelector } from 'react-redux';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 
 import Panel from '@/features/admin/components/Panel';
 import { ErrorState } from '@/features/admin/components/States';
@@ -151,7 +152,7 @@ export default function DashboardPage() {
         <FlowsPanel q={flowsQ} className="min-h-0 lg:col-span-8" />
         <PaymentsPanel q={paymentsQ} className={`${CELL} lg:col-span-4`} />
         <TournamentsPanel q={tournamentsQ} className={`${CELL} lg:col-span-5`} />
-        <BooksPanel q={summaryQ} className={`${CELL} lg:col-span-4`} />
+        <BooksPanel q={summaryQ} superAdmin={admin?.role === 'super_admin'} className={`${CELL} lg:col-span-4`} />
         <HealthPanel q={summaryQ} className={`${CELL} lg:col-span-3`} />
       </div>
     </div>
@@ -319,12 +320,15 @@ function FlowsPanel({ q, className }) {
                 />
               </div>
               <dl className="border-t border-line px-4 py-2 text-[13px]">
-                <Row label="Withdrawals" value={moneyShort(f.totals.events.withdrawal?.amount)} />
+                <Row label="Withdrawals paid" value={moneyShort(f.totals.events.withdrawal_payout?.amount)} />
                 <Row label="Net deposits" value={moneyShort(f.totals.kpis.netDeposits)} />
                 <Row label="Bonuses" value={moneyShort(f.totals.events.bonus?.amount)} />
                 <Row label="Prize funding" value={moneyShort(f.totals.events.tournament_prize_funding?.amount)} />
                 <Row label="Revenue" value={moneyShort(f.totals.revenue.total)} />
                 <Row label="Expense" value={moneyShort(f.totals.expense.total)} />
+                <Row label="Bills paid" value={moneyShort(f.totals.events.operating_expense?.amount)} />
+                <Row label="Owner capital in" value={moneyShort(f.totals.events.capital_injection?.amount)} />
+                <Row label="Owner withdrawals" value={moneyShort(f.totals.events.owner_withdrawal?.amount)} />
                 <Row label="New players" value={count(f.totals.signups)} />
                 <Row label="Reversals" value={count(f.totals.events.reversal?.count)} />
               </dl>
@@ -504,7 +508,7 @@ function TournamentsPanel({ q, className }) {
 
 /* ---------------------------------------------------------------- books */
 
-function BooksPanel({ q, className }) {
+function BooksPanel({ q, superAdmin, className }) {
   return (
     <Panel
       title="The books"
@@ -543,9 +547,36 @@ function BooksPanel({ q, className }) {
               </div>
 
               <dl className="border-y border-line py-1">
-                <Row label="Owner equity" value={money(equity.total)} />
-                <Row label="Net income" value={money(income.net)} tone={income.net < 0 ? 'text-brand' : 'text-up'} />
+                <SubHead className="mt-1.5">Owner</SubHead>
+                <Row label="Capital put in" value={money(equity.capital ?? equity.total)} />
+                {equity.drawings !== undefined && <Row label="Taken out" value={`− ${money(equity.drawings)}`} />}
+                <Row label="Profit so far" value={money(equity.retainedProfit ?? income.net)} tone={income.net < 0 ? 'text-brand' : 'text-up'} />
+                {equity.ownersEquity !== undefined && <Row label="Owner’s equity" value={money(equity.ownersEquity)} strong />}
               </dl>
+
+              {s.owner && (
+                <div className="space-y-1.5">
+                  <SubHead
+                    right={
+                      superAdmin && (
+                        <Link to="/admin/finance" className="inline-flex items-center gap-1 text-xs font-semibold text-muted hover:text-brand">
+                          Platform finance <ArrowUpRight size={12} />
+                        </Link>
+                      )
+                    }
+                  >
+                    Free cash
+                  </SubHead>
+                  <Row
+                    label="Owner can take out now"
+                    value={money(s.owner.availableToWithdraw)}
+                    strong
+                    tone={s.owner.availableToWithdraw > 0 ? 'text-up' : ''}
+                  />
+                  <Row label="Free beyond what players are owed" value={money(s.owner.freeCash)} tone={s.owner.freeCash < 0 ? 'text-brand' : ''} />
+                  <Row label="Reserve always kept" value={money(s.owner.reserve)} />
+                </div>
+              )}
 
               <div className="space-y-2.5">
                 <SubHead>Cash coverage</SubHead>
@@ -614,6 +645,33 @@ function HealthPanel({ q, className }) {
                 <Row label="Awaiting payment" value={`${count(s.payments.open.count)} · ${moneyShort(s.payments.open.amount)}`} />
                 <Row label="Past their link" value={count(s.payments.open.stale)} tone={s.payments.open.stale ? 'text-warn' : ''} />
               </dl>
+
+              {s.withdrawals && (
+                <dl>
+                  <SubHead
+                    right={
+                      <Check
+                        ok={s.withdrawals.payoutHold.balanced}
+                        okText="Hold matches"
+                        badText={`Hold off by ${moneyShort(s.withdrawals.payoutHold.difference)}`}
+                      />
+                    }
+                  >
+                    Withdrawals
+                  </SubHead>
+                  <Row
+                    label="In the queue"
+                    value={`${count(s.withdrawals.requested.count)} · ${moneyShort(s.withdrawals.requested.amount)}`}
+                  />
+                  <Row label="Waiting over 24 h" value={count(s.withdrawals.requested.late)} tone={s.withdrawals.requested.late ? 'text-warn' : ''} />
+                  <Row
+                    label="Being paid"
+                    value={`${count(s.withdrawals.processing.count)} · ${moneyShort(s.withdrawals.processing.amount)}`}
+                  />
+                  <Row label="Claimed over 2 h" value={count(s.withdrawals.processing.late)} tone={s.withdrawals.processing.late ? 'text-warn' : ''} />
+                  {s.withdrawals.requested.oldest && <Row label="Oldest request" value={stamp(s.withdrawals.requested.oldest)} />}
+                </dl>
+              )}
 
               <dl>
                 <SubHead>Winnings unpaid</SubHead>

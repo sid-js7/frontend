@@ -26,6 +26,7 @@
   /* Chart series (validated categorical slots 1–2; never reuse for status). */
   --series-1: #257de0;
   --series-2: #f47230;
+  --series-3: #00b894;
 }
 
 .dark {
@@ -46,6 +47,7 @@
   --glow: 0 0 40px -8px rgb(255 45 75 / 0.45);
   --series-1: #338ced;
   --series-2: #e76624;
+  --series-3: #00a888;
 }
 
 @theme inline {
@@ -71,6 +73,9 @@
   --animate-sheen: sheen 3.5s ease-in-out infinite;
   --animate-sweep: sweep 5s linear infinite;
   --animate-ping-soft: ping-soft 2.6s cubic-bezier(0, 0, 0.2, 1) infinite;
+  --animate-twinkle: twinkle 4.5s ease-in-out infinite;
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-beam: beam 9s ease-in-out infinite alternate;
 }
 
 @layer base {
@@ -130,6 +135,9 @@
   /* Angled corners (buttons, badges) */
   .cut {
     clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .cut-lg {
+    clip-path: polygon(26px 0, 100% 0, 100% calc(100% - 26px), calc(100% - 26px) 100%, 0 100%, 0 26px);
   }
   .cut-sm {
     clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
@@ -278,6 +286,38 @@ html.motion [data-reveal].in {
   100% {
     transform: scale(3.2);
     opacity: 0;
+  }
+}
+
+/* The gold spark on the logo crest. A 4-point star looks the same at 0° and 90°, so the loop is seamless. */
+@keyframes twinkle {
+  0%,
+  74% {
+    transform: scale(1) rotate(0deg);
+  }
+  84% {
+    transform: scale(1.45) rotate(45deg);
+  }
+  94%,
+  100% {
+    transform: scale(1) rotate(90deg);
+  }
+}
+
+/* Swapped HUD text (e.g. the hero map name) slides in. */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.4em);
+  }
+}
+/* Stage spotlights in the hero sway slowly. */
+@keyframes beam {
+  from {
+    rotate: var(--beam-from, -8deg);
+  }
+  to {
+    rotate: var(--beam-to, 8deg);
   }
 }
 

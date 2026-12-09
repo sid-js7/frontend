@@ -33,15 +33,23 @@ src/
     dashboard/    /admin home — health alerts, balances and books (GET /app/dashboard/summary), money flow
                   charts, deposits and tournaments for 7D/30D/90D/12M (flows, payments, tournaments; India
                   time, paise). Charts are hand-built SVG (TimeChart) with hover, arrow-key reading and a
-                  table view; series colours are --series-1/--series-2 in index.css. Refresh sends
-                  refresh=true so the backend recomputes instead of serving its cache.
+                  table view; series colours are --series-1/2/3 in index.css. Refresh sends
+                  refresh=true so the backend recomputes instead of serving its cache. The books show owner
+                  capital, drawings and owner's equity plus free cash; Health shows the withdrawal queue and
+                  whether the payout hold matches open withdrawals.
+    finance/      /admin/finance (super admin only) — the business's own money (GET/POST /app/finance/*):
+                  record capital injections, expenses (paid from the business account or by the owner) and
+                  owner withdrawals after they happen in the bank; see what the owner can take out (free cash
+                  beyond what players are owed, less the reserve), expenses by category, and void a wrong
+                  entry with a reason (its ledger transaction is reversed; entries are never edited). Each
+                  form sends a fixed idempotencyKey, so a double submit records once.
     matches/      /admin/matches — list, create, edit, delete, start, cancel (refunds every team), registrations
                   (money is sent to the API in paise: ₹1 = 100; rules mirror backend MATCH_CONFIG / MatchService)
     leaderboard/  /admin/leaderboard — the board is built by the backend when a match moves to processing;
                   enter ranks + kills, pay winners and complete the match
-    payments/     /admin/payments — look up a Razorpay payment link (plink_…) and credit a paid deposit whose
-                  webhook was missed (POST /app/payment/:linkId and /:linkId/credit; the server re-checks Razorpay
-                  and never credits twice). The backend has no payment list endpoint yet.
+    payments/     /admin/payments — every Razorpay deposit (GET /app/payment, filters + search by deposit,
+                  link or payment id); sync one with Razorpay to credit a missed webhook (the server
+                  re-checks Razorpay and never credits twice).
     staff/        /admin/staff (super admin only) — add admins, disable/enable admin accounts
                   (no role changes or admin-initiated resets: staff use "Forgot password")
   shared/

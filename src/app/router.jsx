@@ -34,6 +34,8 @@ const WalletsPage = lazy(() => import('@/features/wallets/pages/WalletsPage'));
 const TransactionsPage = lazy(() => import('@/features/transactions/pages/TransactionsPage'));
 const PlayersPage = lazy(() => import('@/features/players/pages/PlayersPage'));
 const ReferralsPage = lazy(() => import('@/features/referrals/pages/ReferralsPage'));
+const WithdrawalsPage = lazy(() => import('@/features/withdrawals/pages/WithdrawalsPage'));
+const FinancePage = lazy(() => import('@/features/finance/pages/FinancePage'));
 
 const soon = (path, title) => ({ path, element: <ComingSoonPage key={path} title={title} /> });
 
@@ -98,6 +100,7 @@ export const router = createBrowserRouter([
               // Payouts live on each match's leaderboard; refunds happen when a match is cancelled.
               { path: 'settlements', element: <Navigate to="/admin/leaderboard" replace /> },
               { path: 'payments', element: <PaymentsPage /> },
+              { path: 'withdrawals', element: <WithdrawalsPage /> },
               { path: 'transactions', element: <TransactionsPage /> },
               { path: 'wallets', element: <WalletsPage /> },
               { path: 'players', element: <PlayersPage /> },
@@ -105,7 +108,11 @@ export const router = createBrowserRouter([
               { path: 'security', element: <SecurityPage /> },
               {
                 element: <RequireRole roles={['super_admin']} />,
-                children: [{ path: 'staff', element: <StaffPage /> }]
+                children: [
+                  { path: 'staff', element: <StaffPage /> },
+                  // The business's own money (backend finance routes are super admin only).
+                  { path: 'finance', element: <FinancePage /> }
+                ]
               },
               soon('*', 'Page not found')
             ]

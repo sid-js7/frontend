@@ -1,6 +1,8 @@
 import {
+  ArrowUpFromLine,
   Banknote,
   Gift,
+  Landmark,
   LayoutDashboard,
   ListOrdered,
   ReceiptText,
@@ -28,8 +30,16 @@ export const ADMIN_NAV = [
     group: 'Finance',
     items: [
       { label: 'Payments', to: '/admin/payments', icon: Banknote, text: 'Every Razorpay deposit; check and credit missed ones.' },
+      { label: 'Withdrawals', to: '/admin/withdrawals', icon: ArrowUpFromLine, text: 'Payout queue: claim, pay by UPI, record the UTR.' },
       { label: 'Transactions', to: '/admin/transactions', icon: ReceiptText, text: 'Every ledger entry, searchable.' },
-      { label: 'Wallets', to: '/admin/wallets', icon: Wallet, text: 'Platform and player balances, ledger history and checks.' }
+      { label: 'Wallets', to: '/admin/wallets', icon: Wallet, text: 'Platform and player balances, ledger history and checks.' },
+      {
+        label: 'Platform finance',
+        to: '/admin/finance',
+        icon: Landmark,
+        roles: ['super_admin'],
+        text: 'Owner capital, bills paid and owner withdrawals.'
+      }
     ]
   },
   {

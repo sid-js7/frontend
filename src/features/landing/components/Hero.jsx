@@ -1,5 +1,6 @@
-import { CalendarClock, KeyRound, Send, ShieldCheck } from 'lucide-react';
+import { ArrowDown, Send } from 'lucide-react';
 import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
@@ -8,12 +9,44 @@ import { gsap, prefersReducedMotion, useGSAP } from '@/shared/lib/gsap';
 import { STATS, TICKER } from '../data/landing.data';
 import HeroVisual from './HeroVisual';
 
-const TRUST = [
-  { icon: KeyRound, text: 'Private custom rooms' },
-  { icon: ShieldCheck, text: 'Results checked by admins' },
-  { icon: CalendarClock, text: 'New lobbies every day' }
-];
+/** "@GraxArenaBot" from https://t.me/GraxArenaBot (falls back to "the GraxArena bot"). */
+const botHandle = (() => {
+  try {
+    const name = new URL(SITE.telegramBotUrl).pathname.replace(/^\/+|\/+$/g, '');
+    return name ? `@${name}` : `the ${SITE.name} bot`;
+  } catch {
+    return `the ${SITE.name} bot`;
+  }
+})();
 
+/** The gold 4-point spark from the logo crest. */
+function Spark({ className = '' }) {
+  return (
+    <svg viewBox="0 0 12 12" aria-hidden="true" className={className}>
+      <path d="M6 0l1.6 4.4L12 6 7.6 7.6 6 12 4.4 7.6 0 6l4.4-1.6z" fill="currentColor" />
+    </svg>
+  );
+}
+
+/**
+ * One headline line. The slide-up reveal needs the bottom edge clipped, but only
+ * the bottom: letter tops, italic edges and the spark stay visible.
+ */
+function HeadlineLine({ className = '', children }) {
+  return (
+    <span className="block pb-2 [clip-path:inset(-60%_-60%_0_-60%)]">
+      <span data-h="line" className={`block ${className}`}>
+        {children}
+      </span>
+    </span>
+  );
+}
+
+/*
+ * Landing hero, staged like an arena at match time: two sweeping spotlights,
+ * a perspective floor and a huge outlined ARENA behind everything. The copy
+ * sits on the left, the live drop-zone map (HeroVisual) on the right.
+ */
 export default function Hero() {
   const root = useRef(null);
 
@@ -21,27 +54,26 @@ export default function Hero() {
     () => {
       if (prefersReducedMotion()) return undefined;
 
-      // Short intro (~1.2s). Content is plain HTML underneath, so it is readable even if JS is slow.
+      // Short intro (~1.3s). Content is plain HTML underneath, so it is readable even if JS is slow.
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
       tl.from('[data-h="chip"]', { y: 12, autoAlpha: 0, duration: 0.4 })
-        .from('[data-h="line"]', { yPercent: 105, duration: 0.7, stagger: 0.08 }, 0.05)
-        .from('[data-h="fade"]', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.06 }, 0.35)
-        .from('[data-hv="radar"]', { scale: 0.85, autoAlpha: 0, duration: 0.8 }, 0.2)
-        .from('[data-hv="blip"]', { scale: 0, autoAlpha: 0, duration: 0.35, stagger: 0.04, ease: 'back.out(3)' }, 0.55)
-        .from('[data-hv="card"]', { y: 24, autoAlpha: 0, duration: 0.6 }, 0.45)
-        .from('[data-hv="slot"]', { scaleY: 0, duration: 0.3, stagger: 0.02, ease: 'power2.out' }, 0.7)
-        .from('[data-h="stat"]', { y: 14, autoAlpha: 0, duration: 0.4, stagger: 0.05 }, 0.55);
+        .from('[data-h="line"]', { yPercent: 110, duration: 0.75, stagger: 0.09 }, 0.05)
+        .fromTo('[data-h="fill"]', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power2.inOut' }, 0.45)
+        .from('[data-h="spark"]', { scale: 0, rotation: -120, duration: 0.6, ease: 'back.out(3)' }, 0.9)
+        .from('[data-h="fade"]', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.07 }, 0.4)
+        .from('[data-h="floor"]', { autoAlpha: 0, duration: 1.2, ease: 'power1.out' }, 0)
+        .from('[data-h="word"]', { yPercent: 30, autoAlpha: 0, duration: 1.4, ease: 'power4.out' }, 0.1);
 
       // Count stats up from 0 (final value is already in the markup).
       gsap.utils.toArray('[data-count]').forEach((el) => {
         const target = Number(el.dataset.count);
         const obj = { v: 0 };
-        tl.to(obj, { v: target, duration: 1, ease: 'power2.out', onUpdate: () => (el.textContent = String(Math.round(obj.v))) }, 0.6);
+        tl.to(obj, { v: target, duration: 1, ease: 'power2.out', onUpdate: () => (el.textContent = String(Math.round(obj.v))) }, 0.7);
       });
 
-      // Background beam drifts slightly on scroll.
-      gsap.to('[data-h="beam"]', {
-        yPercent: 15,
+      // The ARENA word drifts as you scroll away.
+      gsap.to('[data-h="word"]', {
+        yPercent: -18,
         ease: 'none',
         scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true }
       });
@@ -56,87 +88,116 @@ export default function Hero() {
   return (
     <>
       <section ref={root} className="relative isolate overflow-hidden">
-        {/* Background */}
-        <div aria-hidden="true" className="bg-grid absolute inset-0 -z-10 [mask-image:radial-gradient(ellipse_at_70%_40%,black_20%,transparent_70%)]" />
-        <div
-          aria-hidden="true"
-          data-h="beam"
-          className="absolute top-[-20%] right-[-15%] -z-10 h-[140%] w-[55%] rotate-[18deg] bg-gradient-to-b from-brand/25 via-brand/10 to-transparent blur-3xl"
-        />
+        {/* ---- Stage ---- */}
+        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          {/* spotlights */}
+          <div
+            className="absolute -top-[8%] left-[8%] h-[115%] w-[34rem] origin-top animate-beam bg-gradient-to-b from-brand/35 via-brand/10 to-transparent blur-2xl [--beam-from:-14deg] [--beam-to:6deg] [clip-path:polygon(46%_0,54%_0,100%_100%,0_100%)]"
+          />
+          <div
+            className="absolute -top-[8%] right-[4%] h-[115%] w-[30rem] origin-top animate-beam bg-gradient-to-b from-fg/10 via-brand/10 to-transparent blur-2xl [--beam-from:12deg] [--beam-to:-4deg] [animation-delay:-4s] [clip-path:polygon(46%_0,54%_0,100%_100%,0_100%)]"
+          />
+          {/* arena floor */}
+          <div data-h="floor" className="absolute inset-x-0 bottom-0 h-[55%] [perspective:520px]">
+            <div className="bg-grid absolute inset-x-[-50%] bottom-0 h-[160%] origin-bottom [transform:rotateX(64deg)] [mask-image:linear-gradient(to_top,black_10%,transparent_75%)]" />
+          </div>
+          {/* giant ARENA */}
+          <p
+            data-h="word"
+            className="outline-text absolute -bottom-[0.2em] left-1/2 -translate-x-1/2 font-display text-[27vw] leading-none font-extrabold whitespace-nowrap uppercase italic opacity-[0.14] select-none [--outline-color:var(--brand)] dark:opacity-[0.2]"
+          >
+            Arena
+          </p>
+          <div className="absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-bg to-transparent" />
+        </div>
+
+        {/* side rail, only where there is room outside the content */}
+        {/* Vertical text (writing-mode, not a rotated box), centred in the section so it never runs up under the header. */}
         <p
           aria-hidden="true"
-          className="outline-text pointer-events-none absolute -bottom-6 left-1/2 hidden lg:block -z-10 -translate-x-1/2 font-display text-[22vw] leading-none font-extrabold whitespace-nowrap uppercase italic opacity-[0.07] [--outline-color:var(--fg)]"
+          className="absolute top-1/2 left-5 hidden max-h-[80%] -translate-y-1/2 rotate-180 overflow-hidden font-display text-xs font-bold tracking-[0.45em] whitespace-nowrap text-muted uppercase [writing-mode:vertical-rl] 2xl:block"
         >
-          GraxArena
+          <span className="text-brand">◆</span> Daily custom rooms · BGMI · Free Fire
         </p>
 
-        <div className="mx-auto grid max-w-7xl items-center gap-6 px-4 pt-6 pb-8 sm:gap-8 sm:px-6 sm:pt-8 sm:pb-14 md:grid-cols-[1.1fr_0.9fr] md:gap-8 lg:grid-cols-[1.15fr_0.85fr] lg:gap-12 lg:px-8 lg:pt-14 lg:pb-20">
-          <div>
+        <div className="mx-auto grid max-w-7xl gap-12 px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-20 lg:min-h-[calc(100svh-4rem)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-10 lg:px-8 lg:py-12 xl:gap-16">
+          {/* Copy. `@container`: the headline scales with this column, not the window. */}
+          <div className="@container max-w-2xl lg:max-w-none">
             <p
               data-h="chip"
-              className="inline-flex items-center gap-2 border border-line bg-surface/70 px-3 py-1.5 text-xs font-semibold text-muted backdrop-blur"
+              className="cut-sm inline-flex max-w-full items-center gap-2 border border-line bg-surface/70 py-1.5 pr-3 pl-1.5 text-[11px] font-semibold text-muted backdrop-blur sm:text-xs"
             >
-              <span className="h-2 w-2 animate-blink rounded-full bg-brand" />
-              Custom-room tournaments · <span className="text-fg">BGMI</span> · <span className="text-fg">Free Fire</span>
+              <span className="bg-brand px-1.5 py-0.5 font-display text-[11px] font-bold tracking-widest text-white uppercase">Live</span>
+              <span className="truncate">
+                Daily custom-room tournaments · <span className="text-fg">BGMI</span> · <span className="text-fg">Free Fire</span>
+              </span>
             </p>
 
-            <h1 className="mt-5 text-[clamp(2.9rem,14vw,6.25rem)] leading-[0.9] md:text-[clamp(3.4rem,7vw,6.75rem)]">
-              <span className="block overflow-hidden pb-1">
-                <span data-h="line" className="block">
-                  Squad up.
-                </span>
-              </span>
-              <span className="block overflow-hidden pb-1">
-                <span data-h="line" className="text-brand-gradient block pr-2 italic">
+            <h1 className="mt-5 text-[clamp(2.9rem,15.5cqw,6.75rem)] leading-[0.86] sm:mt-6">
+              <HeadlineLine>Squad up.</HeadlineLine>
+              <HeadlineLine className="relative pr-4 italic">
+                {/* offset outline echo behind the filled line */}
+                <span aria-hidden="true" className="outline-text absolute top-[0.06em] left-[0.06em] [--outline-color:var(--brand)]">
                   Lock in.
                 </span>
-              </span>
-              <span className="block overflow-hidden pb-1">
-                <span data-h="line" className="block">
-                  Top the board.
+                <span data-h="fill" className="text-brand-gradient relative inline-block pr-[0.08em]">
+                  Lock in.
                 </span>
-              </span>
+              </HeadlineLine>
+              <HeadlineLine>
+                Top the{' '}
+                <span className="relative inline-block">
+                  board.
+                  <span data-h="spark" className="absolute -top-[0.22em] -right-[0.34em] inline-block">
+                    <Spark className="block h-[0.36em] w-[0.36em] animate-twinkle text-gold" />
+                  </span>
+                </span>
+              </HeadlineLine>
             </h1>
 
-            <p data-h="fade" className="mt-5 max-w-lg text-[15px] leading-relaxed text-muted sm:mt-6 sm:text-lg">
-              {SITE.name} hosts BGMI and Free Fire tournaments in private custom rooms, every day. Pick a lobby in our
-              Telegram bot, get the room ID the moment it goes live, and climb a leaderboard decided by placement and kills.
+            <p data-h="fade" className="mt-5 max-w-lg text-base leading-relaxed text-muted sm:mt-6 sm:text-lg">
+              Daily <span className="font-semibold text-fg">BGMI</span> and <span className="font-semibold text-fg">Free Fire</span>{' '}
+              custom-room tournaments, run right inside Telegram. Pick a lobby, get the room ID from the bot and earn for your{' '}
+              <span className="font-semibold text-fg">placement and every kill</span>.
             </p>
 
-            <div data-h="fade" className="mt-7 flex gap-3 sm:mt-8">
-              <Button href={SITE.telegramBotUrl} size="responsive" className="flex-1 sm:flex-none">
-                <Send size={18} /> Open the bot
+            <div data-h="fade" className="mt-7 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center">
+              <Button href={SITE.telegramBotUrl} size="responsive" className="w-full sm:w-auto">
+                <Send size={18} /> Play on Telegram
               </Button>
-              <Button to="/#lobbies" variant="outline" size="responsive" className="flex-1 sm:flex-none">
-                Browse lobbies
-              </Button>
+              <div className="hidden sm:block">
+                <Button to="/#how-it-works" variant="outline" size="responsive">
+                  How it works <ArrowDown size={18} />
+                </Button>
+              </div>
             </div>
+            <p data-h="fade" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted sm:justify-start">
+              <span>
+                Opens <span className="font-semibold text-fg">{botHandle}</span> · No app needed · 18+
+              </span>
+              <Link to="/#how-it-works" className="inline-flex items-center gap-1 font-semibold text-fg hover:text-brand sm:hidden">
+                How it works <ArrowDown size={13} />
+              </Link>
+            </p>
 
-            <ul data-h="fade" className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted sm:mt-7 sm:gap-x-6 sm:text-sm">
-              {TRUST.map(({ icon: Icon, text }) => (
-                <li key={text} className="inline-flex items-center gap-2">
-                  <Icon size={15} className="text-brand" /> {text}
-                </li>
+            <dl data-h="fade" className="cut mt-8 grid grid-cols-4 border border-line bg-surface/60 backdrop-blur sm:mt-10">
+              {STATS.map((s) => (
+                <div
+                  key={s.label}
+                  className="group relative flex flex-col-reverse justify-end border-l border-line px-2.5 py-3 first:border-l-0 sm:px-4 sm:py-4"
+                >
+                  <span aria-hidden="true" className="absolute top-0 left-2.5 h-0.5 w-6 bg-brand transition-[width] duration-300 group-hover:w-12 sm:left-4" />
+                  <dt className="mt-1 text-[10px] leading-tight font-semibold tracking-wide text-muted uppercase sm:text-xs">{s.label}</dt>
+                  <dd className="font-display text-3xl leading-none font-extrabold text-fg italic sm:text-4xl">
+                    <span data-count={s.value}>{s.value}</span>
+                    <span className="text-brand">{s.suffix}</span>
+                  </dd>
+                </div>
               ))}
-            </ul>
+            </dl>
           </div>
 
           <HeroVisual />
-        </div>
-
-        {/* Stats */}
-        <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 sm:pb-10 lg:px-8">
-          <dl className="grid grid-cols-4 gap-px border border-line bg-line">
-            {STATS.map((s) => (
-              <div key={s.label} data-h="stat" className="bg-surface px-2 py-3 text-center sm:px-5 sm:py-5 sm:text-left">
-                <dd className="font-display text-3xl leading-none font-extrabold text-fg sm:text-5xl">
-                  <span data-count={s.value}>{s.value}</span>
-                  <span className="text-brand">{s.suffix}</span>
-                </dd>
-                <dt className="mt-1 text-[10px] leading-tight font-medium tracking-wide text-muted uppercase sm:mt-1.5 sm:text-sm">{s.label}</dt>
-              </div>
-            ))}
-          </dl>
         </div>
       </section>
 

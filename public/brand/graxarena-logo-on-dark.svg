@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264 64" role="img" aria-label="GraxArena">
+  <defs>
+    <linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d66"/><stop offset="1" stop-color="#e3132f"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c80f2a"/><stop offset="1" stop-color="#760414"/></linearGradient>
+    <linearGradient id="arena" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4560"/><stop offset=".55" stop-color="#e3132f"/><stop offset="1" stop-color="#b00c23"/></linearGradient>
+  </defs>
+  <path d="M32 2 24 9H9L3 3v33l29 26z" fill="url(#lit)"/>
+  <path d="M32 2l8 7h15l6-6v33L32 62z" fill="url(#shade)"/>
+  <path d="M32 7.4 26.2 12.6H11.4L7.6 8.8v25.6L32 56.3l24.4-21.9V8.8l-3.8 3.8H37.8z" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+  <path d="M24 0H4L0 4V26H20.5L24 22.5V11.18H12V17.68H17.5V19.5H6.5V6.5H24Z" transform="translate(23.9 19.3) skewX(-10)" fill="#5c0310" fill-opacity=".4"/>
+  <path d="M24 0H4L0 4V26H20.5L24 22.5V11.18H12V17.68H17.5V19.5H6.5V6.5H24Z" transform="translate(22.3 17.5) skewX(-10)" fill="#fff"/>
+  <path d="M52 0l1.6 4.4L58 6l-4.4 1.6L52 12l-1.6-4.4L46 6l4.4-1.6z" fill="#ffc23d"/>
+  <g transform="translate(78 16) scale(.76) translate(8.5 0) skewX(-12)" fill-rule="evenodd">
+    <path d="M24 0H5L0 5V40H20L24 36V17.2H12V25.2H16V32H8V8H24ZM32 0H46L51 5V17.2L48 21.2L51 25.2V36L47 40H43V25.2H35V40H27V5ZM35 8V17.2H43V8ZM54 40V8L62 0H70L78 8V36L74 40H70V28.8H62V40ZM62 20.8V12L66 8L70 12V20.8ZM81 0L91 0L93 5.71L95 0L105 0L98 20L105 40L95 40L93 34.29L91 40L81 40L88 20Z" fill="#f3f3f6"/>
+    <path d="M108 40V8L116 0H124L132 8V36L128 40H124V28.8H116V40ZM116 20.8V12L120 8L124 12V20.8ZM140 0H154L159 5V17.2L156 21.2L159 25.2V36L155 40H151V25.2H143V40H135V5ZM143 8V17.2H151V8ZM167 0H182V8H170V16.5H180V23.5H170V32H182V36L178 40H162V5ZM185 40V5L190 0H193L201 19.75V0H209V36L205 40H201L193 20.25V40ZM212 40V8L220 0H228L236 8V36L232 40H228V28.8H220V40ZM220 20.8V12L224 8L228 12V20.8Z" fill="url(#arena)"/>
+  </g>
+</svg>

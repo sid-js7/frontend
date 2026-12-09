@@ -28,6 +28,7 @@ const control = 'h-8 border border-line bg-bg px-2 text-xs focus:border-brand fo
 const REF_OPTIONS = [
   { value: '', label: 'Linked to anything' },
   { value: 'Payment', label: 'Deposits' },
+  { value: 'Withdrawal', label: 'Withdrawals' },
   { value: 'Match', label: 'Matches' },
   { value: 'Registration', label: 'Registrations' },
   { value: 'Leaderboard', label: 'Leaderboard teams' },
@@ -45,6 +46,8 @@ const FIND_BY = [
 const EVENT_TONE = {
   deposit: 'bg-up/10 text-up',
   withdrawal: 'bg-brand/10 text-brand',
+  withdrawal_payout: 'bg-brand/10 text-brand',
+  withdrawal_refund: 'bg-warn/10 text-warn',
   bonus: 'bg-gold/15 text-gold',
   tournament_entry: 'bg-[var(--series-1)]/15 text-[var(--series-1)]',
   tournament_winnings: 'bg-up/10 text-up',

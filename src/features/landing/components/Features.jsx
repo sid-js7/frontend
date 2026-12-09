@@ -1,24 +1,19 @@
+import { Ban, Check } from 'lucide-react';
 import { useRef } from 'react';
 
 import SectionHeading from '@/shared/components/ui/SectionHeading';
 import { useReveal } from '@/shared/hooks/useReveal';
 
-import { FEATURES } from '../data/landing.data';
+import { FEATURES, RESULT_FLOW } from '../data/landing.data';
 
-const LEDGER = [
-  { k: 'Deposit · UPI', v: '+ ₹200', c: 'text-up' },
-  { k: 'Entry · Erangel Squad', v: '− ₹50', c: 'text-muted' },
-  { k: 'Prize · #1 + 14 kills', v: '+ ₹2,500', c: 'text-up' },
-  { k: 'Withdrawal · UPI', v: '− ₹2,000', c: 'text-muted' }
-];
+const BANNED = ['Hacks & mods', 'Teaming', 'Account sharing', 'Unapproved emulators'];
 
 function Card({ icon: Icon, title, text, className = '', children, index }) {
   return (
     <div data-reveal style={{ '--d': `${(index % 3) * 0.08}s` }} className={className}>
-      <article className="group relative h-full overflow-hidden border border-line bg-surface p-4 transition-[border-color,box-shadow] duration-300 hover:border-brand/50 hover:shadow-[var(--glow)] sm:p-7">
-        
+      <article className="group relative flex h-full flex-col overflow-hidden border border-line bg-surface p-4 transition-[border-color,box-shadow] duration-300 hover:border-brand/50 hover:shadow-[var(--glow)] sm:p-7">
         <span aria-hidden="true" className="absolute top-0 left-0 h-0.5 w-0 bg-brand transition-[width] duration-500 group-hover:w-full" />
-        <span className="grid h-10 w-10 shrink-0 -skew-x-6 sm:h-11 sm:w-11 place-items-center bg-brand/10 text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
+        <span className="grid h-10 w-10 shrink-0 -skew-x-6 place-items-center bg-brand/10 text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white sm:h-11 sm:w-11">
           <Icon size={21} />
         </span>
         <h3 className="mt-4 text-xl leading-none text-fg sm:mt-5 sm:text-3xl">{title}</h3>
@@ -29,10 +24,48 @@ function Card({ icon: Icon, title, text, className = '', children, index }) {
   );
 }
 
+/** From final whistle to UPI: the path every result takes. */
+function ResultFlow() {
+  return (
+    <>
+      <ol className="relative mt-6 space-y-3 sm:mt-7">
+        <span aria-hidden="true" className="absolute top-4 bottom-4 left-[15px] w-px bg-gradient-to-b from-brand via-brand/40 to-up" />
+        {RESULT_FLOW.map((s, i) => (
+          <li key={s.title} className="relative flex items-start gap-3 sm:gap-4">
+            <span className="relative z-10 grid h-8 w-8 shrink-0 place-items-center border border-brand bg-surface font-display text-base font-extrabold text-brand">
+              {i + 1}
+            </span>
+            <div className="flex min-w-0 flex-1 flex-wrap items-start justify-between gap-x-3 gap-y-1 border border-line bg-bg px-3 py-2.5 sm:px-4">
+              <div className="min-w-0">
+                <p className="font-display text-lg leading-tight font-bold tracking-wide text-fg uppercase">{s.title}</p>
+                <p className="text-xs leading-relaxed text-muted sm:text-sm">{s.text}</p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1 bg-up/10 px-2 py-0.5 font-display text-[11px] font-bold tracking-widest text-up uppercase">
+                <Check size={12} strokeWidth={3} /> {s.tag}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-auto pt-6">
+        <p className="font-display text-xs font-bold tracking-[0.2em] text-muted uppercase">Zero tolerance for</p>
+        <ul className="mt-2 flex flex-wrap gap-1.5">
+          {BANNED.map((b) => (
+            <li key={b} className="cut-sm inline-flex items-center gap-1.5 border border-brand/30 bg-brand/5 px-2.5 py-1 text-xs font-semibold text-fg">
+              <Ban size={12} className="text-brand" /> {b}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </>
+  );
+}
+
 export default function Features() {
   const root = useRef(null);
   useReveal(root);
-  const [wallet, ...rest] = FEATURES;
+  const [verified, ...rest] = FEATURES;
 
   return (
     <section id="features" ref={root} className="scroll-mt-16 border-y border-line bg-bg-soft py-14 sm:py-20 lg:py-28">
@@ -44,27 +77,15 @@ export default function Features() {
               Why squads pick <span className="text-brand italic">GraxArena</span>
             </>
           }
-          subtitle="Tournament tech that keeps your money safe and every lobby fair."
+          subtitle="Every result checked, every rupee tracked, every lobby played by the rules."
         />
 
         <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-4 lg:grid-cols-3">
-          <Card {...wallet} index={0} className="col-span-2 lg:row-span-2">
-            <ul className="mt-5 divide-y divide-line border border-line bg-bg text-sm">
-              {LEDGER.map((r, i) => (
-                <li key={r.k} className={`items-center justify-between px-4 py-3 ${i % 2 ? 'hidden sm:flex' : 'flex'}`}>
-                  <span className="text-muted">{r.k}</span>
-                  <span className={`font-display text-lg font-bold ${r.c}`}>{r.v}</span>
-                </li>
-              ))}
-              <li className="flex items-center justify-between bg-surface-2 px-4 py-3">
-                <span className="font-semibold text-fg">Wallet balance</span>
-                <span className="font-display text-2xl font-extrabold text-fg">₹650</span>
-              </li>
-            </ul>
-            <p className="mt-2 text-right text-[11px] tracking-wide text-muted uppercase">Example ledger</p>
+          <Card {...verified} index={0} className="col-span-2 lg:row-span-2">
+            <ResultFlow />
           </Card>
           {rest.map((f, i) => (
-            <Card key={f.title} {...f} index={i + 1} />
+            <Card key={f.title} {...f} index={i + 1} className={i === rest.length - 1 ? 'col-span-2 lg:col-span-1' : ''} />
           ))}
         </div>
       </div>

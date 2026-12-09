@@ -1,8 +1,23 @@
-import { BadgeIndianRupee, Gift, Headphones, ShieldCheck, Wallet, Zap } from 'lucide-react';
+import {
+  BadgeIndianRupee,
+  Gamepad2,
+  Gift,
+  Headphones,
+  KeyRound,
+  RotateCcw,
+  ShieldCheck,
+  Ticket,
+  Trophy,
+  Users,
+  Wallet,
+  Zap
+} from 'lucide-react';
 
 /*
- * Landing copy. Lobby numbers below are illustrative samples (labelled
- * "Sample" on the page) until a public matches endpoint exists.
+ * Landing copy. Only claims the product backs up: matches run in the Telegram
+ * bot, entry fees come from the cash/bonus wallet, results are verified by
+ * admins, prizes pay for placement and kills, withdrawals go out by UPI.
+ * No sample lobbies or demo numbers: live lobbies are listed in the bot.
  */
 
 export const TICKER = [
@@ -20,41 +35,88 @@ export const TICKER = [
   'Vikendi'
 ];
 
-/** Sample lobbies; `startsIn` is minutes from page load. */
-export const SAMPLE_LOBBIES = [
-  { id: 'l1', game: 'BGMI', title: 'Erangel Squad Showdown', mode: 'Squad · TPP', entry: 50, prize: 5000, filled: 82, slots: 100, startsIn: 25 },
-  { id: 'l2', game: 'Free Fire', title: 'Bermuda Clash Night', mode: 'Solo · BR', entry: 20, prize: 1500, filled: 41, slots: 48, startsIn: 70 },
-  { id: 'l3', game: 'BGMI', title: 'Miramar Duo Rush', mode: 'Duo · FPP', entry: 30, prize: 2500, filled: 30, slots: 50, startsIn: 130 }
+/** Card colours per game (hero + Games section). Unknown games use `default`. */
+export const GAME_LOOK = {
+  bgmi: { from: '#ff4d2e', to: '#7a0a17', tag: 'Battle royale' },
+  free_fire: { from: '#ff2d6f', to: '#5b0a2c', tag: 'Battle royale · Clash Squad' },
+  default: { from: '#ff2d4b', to: '#5b0a17', tag: 'Esports' }
+};
+
+/** What every lobby in the bot spells out before you pay. */
+export const LOBBY_FACTS = [
+  {
+    icon: Gamepad2,
+    title: 'Game, map & format',
+    text: 'BGMI or Free Fire, the map, Solo / Duo / Squad and TPP or FPP. No surprises when the room opens.'
+  },
+  {
+    icon: Ticket,
+    title: 'Entry fee',
+    text: 'Paid from your cash wallet. Some lobbies let bonus credit cover part of it, and the bot shows how much.'
+  },
+  {
+    icon: Trophy,
+    title: 'Prize split',
+    text: 'Prizes for top placements plus a reward for every kill, listed rank by rank before you join.'
+  },
+  {
+    icon: Users,
+    title: 'Slots & closing time',
+    text: 'See how many slots are left and when registration closes, then lock yours in.'
+  },
+  {
+    icon: KeyRound,
+    title: 'Room ID & password',
+    text: 'Sent to you privately in the bot before the match starts.'
+  },
+  {
+    icon: RotateCcw,
+    title: 'Cancelled? Refunded.',
+    text: 'If a match is cancelled, your full entry fee goes straight back to your wallet.'
+  }
 ];
 
 export const STEPS = [
   { title: 'Start the bot', text: 'Open the GraxArena bot on Telegram and register. No app to install.' },
-  { title: 'Link your game ID', text: 'Add your BGMI or Free Fire ID so results match to you automatically.' },
+  { title: 'Link your game ID', text: 'Add your BGMI or Free Fire ID so every result is credited to the right player.' },
   { title: 'Join a lobby', text: 'Lock a slot. Room ID and password drop in the chat before start.' },
   { title: 'Win & withdraw', text: 'Results are verified, winnings hit your wallet, withdraw by UPI.' }
 ];
 
+/** Illustrative bot conversation (no real room IDs or amounts). */
 export const CHAT = [
-  { me: true, text: '/join Erangel Squad ₹50' },
-  { text: 'Slot booked ✅ ₹50 deducted. Room details arrive 10 min before start.' },
-  { text: 'Room ID 48291 · Password GG77. Good luck, squad!' },
-  { text: 'You placed #1 with 14 kills 🏆', prize: '₹2,500 added to your wallet.' }
+  { me: true, text: 'Join lobby 🎯' },
+  { text: 'Slot booked ✅ Entry fee paid from your wallet.' },
+  { text: 'Room details are here: Room ID •••••• · Password ••••. Good luck, squad!' },
+  { text: 'Results verified 🏆', prize: 'Winnings added to your wallet.' }
+];
+
+/** Result pipeline shown in the big "verified results" card. */
+export const RESULT_FLOW = [
+  { title: 'Match ends', text: 'Placement and kills are recorded for every player.', tag: 'Recorded' },
+  { title: 'Admin review', text: 'Our team checks results and rule breaks before anything is paid.', tag: 'Verified' },
+  { title: 'Winnings credited', text: 'Cash and bonus prizes land in your wallet.', tag: 'Credited' },
+  { title: 'Withdraw by UPI', text: 'Request a withdrawal in the bot, sent to your UPI ID.', tag: 'Paid out' }
 ];
 
 export const FEATURES = [
-  { icon: Wallet, title: 'Secure wallet', text: 'A double-entry ledger tracks every deposit, entry fee and prize to the paisa. Nothing goes missing.' },
-  { icon: Zap, title: 'Fast payouts', text: 'Winnings land as soon as results are verified. Withdraw to UPI any time.' },
-  { icon: ShieldCheck, title: 'Fair play first', text: 'Hacks, teaming and emulators are banned. Every match is reviewed before payout.' },
-  { icon: BadgeIndianRupee, title: 'Kill + rank prizes', text: 'Earn for every finish and every frag. Rules are shown before you join.' },
-  { icon: Gift, title: 'Referral rewards', text: 'Invite your squad and earn a bonus on a friend’s first deposit.' },
-  { icon: Headphones, title: 'Human support', text: 'Room ID or payment stuck? Our team answers on Telegram and email daily.' }
+  {
+    icon: ShieldCheck,
+    title: 'Verified results, fair payouts',
+    text: 'No result is paid until our team has checked it. Hacks, teaming and unapproved emulators mean disqualification and a ban.'
+  },
+  { icon: Wallet, title: 'Cash + bonus wallet', text: 'Entry fees come from your wallet. Bonus credit covers part of the fee in lobbies that allow it.' },
+  { icon: Zap, title: 'Fast payouts', text: 'Winnings are credited as soon as results are verified. Withdraw to UPI from the bot.' },
+  { icon: BadgeIndianRupee, title: 'Rank + kill prizes', text: 'Earn for where you finish and for every kill. The prize split is shown before you join.' },
+  { icon: Gift, title: 'Referral rewards', text: 'Invite a friend and get bonus credit when they make their first deposit.' },
+  { icon: Headphones, title: 'Human support', text: 'Room ID or payment stuck? Our team answers on Telegram and email every day.' }
 ];
 
 export const STATS = [
   { value: 2, suffix: '', label: 'Games live' },
-  { value: 100, suffix: '', label: 'Players per lobby' },
+  { value: 3, suffix: '', label: 'Team formats' },
   { value: 13, suffix: '', label: 'Battle maps' },
-  { value: 24, suffix: '/7', label: 'Match support' }
+  { value: 100, suffix: '%', label: 'Refund if cancelled' }
 ];
 
 export const FAQS = [

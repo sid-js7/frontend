@@ -1,1 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff3b4a"/><stop offset="1" stop-color="#b3000f"/></linearGradient></defs><path d="M32 3 57 17v30L32 61 7 47V17z" fill="#0a0a0c" stroke="url(#g)" stroke-width="4"/><path d="M42 24a12 12 0 1 0 1 13H33v-6h16" fill="none" stroke="url(#g)" stroke-width="5" stroke-linecap="square"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="GraxArena">
+  <defs>
+    <linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d66"/><stop offset="1" stop-color="#e3132f"/></linearGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c80f2a"/><stop offset="1" stop-color="#760414"/></linearGradient>
+  </defs>
+  <path d="M32 2 24 9H9L3 3v33l29 26z" fill="url(#lit)"/>
+  <path d="M32 2l8 7h15l6-6v33L32 62z" fill="url(#shade)"/>
+  <path d="M32 7.4 26.2 12.6H11.4L7.6 8.8v25.6L32 56.3l24.4-21.9V8.8l-3.8 3.8H37.8z" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="1.2"/>
+  <path d="M24 0H4L0 4V26H20.5L24 22.5V11.18H12V17.68H17.5V19.5H6.5V6.5H24Z" transform="translate(23.9 19.3) skewX(-10)" fill="#5c0310" fill-opacity=".4"/>
+  <path d="M24 0H4L0 4V26H20.5L24 22.5V11.18H12V17.68H17.5V19.5H6.5V6.5H24Z" transform="translate(22.3 17.5) skewX(-10)" fill="#fff"/>
+</svg>

@@ -1,4 +1,5 @@
 import {
+  ArrowUpFromLine,
   BadgeCheck,
   Ban,
   Gamepad2,
@@ -159,7 +160,12 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
           </div>
 
           {/* Wallets */}
-          <Section icon={Wallet} title="Wallets" right={<SmallLink to={`/admin/transactions?user=${p._id}`} icon={ReceiptText} label="Ledger" />}>
+          <Section icon={Wallet} title="Wallets" right={
+              <span className="flex items-center gap-3">
+                <SmallLink to={`/admin/withdrawals?status=all&user=${p._id}`} icon={ArrowUpFromLine} label="Withdrawals" />
+                <SmallLink to={`/admin/transactions?user=${p._id}`} icon={ReceiptText} label="Ledger" />
+              </span>
+            }>
             {(p.wallets ?? []).length === 0 ? (
               <p className="text-muted">No wallets yet.</p>
             ) : (

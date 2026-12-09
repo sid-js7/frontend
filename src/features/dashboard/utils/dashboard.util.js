@@ -81,7 +81,9 @@ export const stamp = (date) => (date && !Number.isNaN(new Date(date).getTime()) 
 
 export const EVENT_LABEL = {
   deposit: 'Deposits',
-  withdrawal: 'Withdrawals',
+  withdrawal: 'Withdrawals held',
+  withdrawal_payout: 'Withdrawals paid',
+  withdrawal_refund: 'Withdrawals returned',
   bonus: 'Bonuses',
   tournament_entry: 'Entry fees',
   tournament_winnings: 'Winnings paid',
@@ -89,6 +91,9 @@ export const EVENT_LABEL = {
   tournament_refund: 'Entry refunds',
   tournament_prize_return: 'Prize funding returned',
   tournament_revenue: 'Match revenue',
+  capital_injection: 'Owner capital in',
+  operating_expense: 'Bills paid',
+  owner_withdrawal: 'Owner withdrawals',
   reversal: 'Reversals'
 };
 
@@ -111,12 +116,24 @@ export const MATCH_STATUS_LABEL = {
 };
 
 /** Alert codes whose `value` is money (the rest are counts). */
-export const MONEY_ALERTS = new Set(['TRIAL_BALANCE_OFF', 'ESCROW_MISMATCH', 'CASH_SHORTFALL', 'BONUS_NOT_COVERED', 'ESCROW_AWAITING_TRANSFER']);
+export const MONEY_ALERTS = new Set([
+  'TRIAL_BALANCE_OFF',
+  'ESCROW_MISMATCH',
+  'PAYOUT_HOLD_MISMATCH',
+  'CASH_SHORTFALL',
+  'BONUS_NOT_COVERED',
+  'ESCROW_AWAITING_TRANSFER'
+]);
 
 /** Where an admin can act on an alert (only screens that exist). */
 export const ALERT_LINK = {
-  PAYMENTS_IN_REVIEW: { to: '/admin/payments', label: 'Payments' },
-  STALE_PAYMENTS: { to: '/admin/payments', label: 'Payments' },
+  PAYMENTS_IN_REVIEW: { to: '/admin/payments?status=manual_review', label: 'Payments in review' },
+  STALE_PAYMENTS: { to: '/admin/payments?status=pending', label: 'Open payments' },
   UNPAID_WINNINGS_OVERDUE: { to: '/admin/leaderboard', label: 'Leaderboard' },
-  ESCROW_AWAITING_TRANSFER: { to: '/admin/matches?status=completed', label: 'Completed matches' }
+  ESCROW_AWAITING_TRANSFER: { to: '/admin/matches?status=completed', label: 'Completed matches' },
+  WITHDRAWALS_WAITING: { to: '/admin/withdrawals?status=requested', label: 'Withdrawal queue' },
+  WITHDRAWALS_STUCK: { to: '/admin/withdrawals?status=processing', label: 'Claimed withdrawals' },
+  PAYOUT_HOLD_MISMATCH: { to: '/admin/withdrawals', label: 'Withdrawals' },
+  LEDGER_CHECK_FAILED: { to: '/admin/wallets', label: 'Wallets' },
+  LEDGER_CHECK_STALE: { to: '/admin/wallets', label: 'Wallets' }
 };
