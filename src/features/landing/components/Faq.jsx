@@ -53,7 +53,7 @@ export default function Faq() {
   return (
     <section id="faq" ref={root} className="mx-auto max-w-7xl scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
       <div className="grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:grid-rows-[auto_1fr] lg:gap-x-16">
-        <SectionHeading eyebrow="Got questions?" title="FAQ" subtitle="Quick answers before you drop in." />
+        <SectionHeading index={5} eyebrow="Got questions?" title="FAQ" subtitle="Quick answers before you drop in." />
         <div data-reveal className="space-y-2.5 sm:space-y-3 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {FAQS.map((f, i) => (
             <FaqItem key={f.q} {...f} open={open === i} onToggle={() => setOpen(open === i ? -1 : i)} />

@@ -2,6 +2,7 @@ import { Send } from 'lucide-react';
 import { useRef } from 'react';
 
 import Button from '@/shared/components/ui/Button';
+import { BrandMark } from '@/shared/components/ui/Logo';
 import SectionHeading from '@/shared/components/ui/SectionHeading';
 import { SITE } from '@/shared/config/site.config';
 import { useReveal } from '@/shared/hooks/useReveal';
@@ -16,7 +17,9 @@ function Phone() {
       <div className="rounded-[2.4rem] border border-line bg-fg/90 p-2.5 shadow-ink dark:bg-surface-2">
         <div className="overflow-hidden rounded-[1.9rem] bg-bg">
           <div className="flex items-center gap-3 border-b border-line bg-surface px-4 pt-5 pb-3">
-            <span className="grid h-9 w-9 place-items-center rounded-full brand-gradient font-display text-lg font-bold text-white italic">G</span>
+            <span className="grid h-9 w-9 place-items-center rounded-full bg-bg ring-1 ring-line">
+              <BrandMark spark={false} className="h-7 w-7" />
+            </span>
             <div className="leading-tight">
               <p className="text-sm font-semibold text-fg">{SITE.name} Bot</p>
               <p className="text-[11px] text-up">online</p>
@@ -71,6 +74,7 @@ export default function HowItWorks() {
       <div className="grid items-center gap-10 sm:gap-14 lg:grid-cols-[1.1fr_0.9fr]">
         <div>
           <SectionHeading
+          index={3}
             eyebrow="How it works"
             title={
               <>

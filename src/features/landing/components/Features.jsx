@@ -71,6 +71,7 @@ export default function Features() {
     <section id="features" ref={root} className="scroll-mt-16 border-y border-line bg-bg-soft py-14 sm:py-20 lg:py-28">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <SectionHeading
+          index={4}
           eyebrow="Built for competitors"
           title={
             <>

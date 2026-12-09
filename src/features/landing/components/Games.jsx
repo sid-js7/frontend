@@ -13,11 +13,12 @@ function GameCard({ game, index }) {
   return (
     <div data-reveal style={{ '--d': `${index * 0.1}s` }} className="w-[84%] shrink-0 snap-center sm:w-[62%] md:w-auto">
       <article
-        className="group relative flex h-full min-h-[21rem] flex-col sm:min-h-[24rem] overflow-hidden text-white transition-[translate,box-shadow] duration-300 hover:-translate-y-1.5 hover:shadow-[0_30px_60px_-25px_var(--brand)]"
+        className="cut-lg group relative flex h-full min-h-[21rem] flex-col overflow-hidden text-white transition-[translate,filter] duration-300 hover:-translate-y-1.5 hover:brightness-110 sm:min-h-[24rem]"
         style={{ background: `linear-gradient(150deg, ${look.from} 0%, ${look.to} 75%, #0b0b10 100%)` }}
       >
         <div aria-hidden="true" className="stripes absolute inset-0 opacity-60" />
         <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+        <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-white/15 group-hover:animate-sheen" />
         <GameArt
           id={game.id}
           className="absolute -top-4 -right-6 w-[62%] max-w-64 text-white/20 transition-[scale,rotate] duration-700 group-hover:scale-110 group-hover:-rotate-6"
@@ -59,6 +60,7 @@ export default function Games() {
     <section id="games" ref={root} className="mx-auto max-w-7xl scroll-mt-16 px-4 py-14 sm:px-6 sm:py-20 lg:px-8 lg:py-28">
       <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
         <SectionHeading
+          index={1}
           eyebrow="Choose your battlefield"
           title={
             <>

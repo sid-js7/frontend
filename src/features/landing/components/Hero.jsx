@@ -201,16 +201,19 @@ export default function Hero() {
         </div>
       </section>
 
-      {/* Map ticker */}
-      <div aria-hidden="true" className="relative overflow-hidden border-y border-line bg-surface py-3 sm:py-4">
-        <ul className="flex w-max animate-marquee gap-8">
-          {[...TICKER, ...TICKER].map((t, i) => (
-            <li key={i} className="flex items-center gap-8 font-display text-xl font-bold tracking-wide whitespace-nowrap text-muted uppercase italic sm:text-2xl">
-              {t}
-              <span className="h-2 w-2 rotate-45 bg-brand" />
-            </li>
-          ))}
-        </ul>
+      {/* Map ticker: a slanted red tape between the hero and the page. overflow-x-clip keeps the tilted ends from widening the page. */}
+      <div aria-hidden="true" className="relative z-10 overflow-x-clip">
+        <div className="brand-gradient relative -mx-[3%] -rotate-[1.4deg] border-y border-white/20 py-3 shadow-[0_24px_50px_-24px_var(--brand)] sm:py-3.5">
+          <div className="stripes absolute inset-0 opacity-60" />
+          <ul className="relative flex w-max animate-marquee gap-7">
+            {[...TICKER, ...TICKER].map((t, i) => (
+              <li key={i} className="flex items-center gap-7 font-display text-xl font-bold tracking-wide whitespace-nowrap text-white uppercase italic sm:text-2xl">
+                {t}
+                <Spark className="h-3.5 w-3.5 text-white/75" />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </>
   );

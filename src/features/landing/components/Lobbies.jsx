@@ -23,6 +23,7 @@ export default function Lobbies() {
       <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <SectionHeading
+          index={2}
             eyebrow="Inside every lobby"
             title={
               <>
@@ -41,11 +42,17 @@ export default function Lobbies() {
         <ul className="mt-8 grid gap-3 sm:mt-12 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3">
           {LOBBY_FACTS.map(({ icon: Icon, title, text }, i) => (
             <li key={title} data-reveal style={{ '--d': `${(i % 3) * 0.08}s` }}>
-              <article className="hud group relative flex h-full gap-4 border border-line bg-surface p-5 transition-[border-color,translate] duration-300 hover:-translate-y-1 hover:border-brand/50 sm:p-6">
-                <span className="grid h-11 w-11 shrink-0 -skew-x-6 place-items-center bg-brand/10 text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
+              <article className="hud group relative flex h-full gap-4 overflow-hidden border border-line bg-gradient-to-br from-surface to-surface-2 p-5 transition-[border-color,translate,box-shadow] duration-300 hover:-translate-y-1 hover:border-brand/50 hover:shadow-[var(--glow)] sm:p-6">
+                <span aria-hidden="true" className="absolute top-0 left-0 h-0.5 w-0 bg-brand transition-[width] duration-500 group-hover:w-full" />
+                <Icon
+                  aria-hidden="true"
+                  strokeWidth={1.25}
+                  className="pointer-events-none absolute -right-5 -bottom-6 h-32 w-32 text-brand/[0.07] transition-[scale,rotate,color] duration-500 group-hover:-rotate-12 group-hover:scale-110 group-hover:text-brand/[0.12]"
+                />
+                <span className="relative grid h-11 w-11 shrink-0 -skew-x-6 place-items-center bg-brand/10 text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white">
                   <Icon size={21} />
                 </span>
-                <div className="min-w-0 pr-6">
+                <div className="relative min-w-0 pr-6">
                   <h3 className="text-2xl leading-none text-fg">{title}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{text}</p>
                 </div>
