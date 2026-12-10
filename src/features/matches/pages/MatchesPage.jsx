@@ -14,6 +14,7 @@ import { SITE } from '@/shared/config/site.config';
 
 import { useListMatchesQuery } from '../api/matchesApi';
 import StatusBadge, { SlotsBar } from '../components/StatusBadge';
+import StoredImage from '../components/StoredImage';
 import { GAMES, MODE_FILTERS, nextStep, safeImageUrl, STATUS, STATUS_FILTERS } from '../config/match.config';
 import { formatINR, formatShort, matchSummary } from '../utils/format';
 
@@ -217,7 +218,7 @@ function MatchRow({ m, now }) {
         <span className="col-span-2 flex min-w-0 items-center gap-3 xl:col-span-1">
           <span className="relative aspect-[16/9] w-[4.5rem] shrink-0 overflow-hidden border border-line bg-bg">
             {img ? (
-              <img src={img} alt="" loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+              <StoredImage src={img} className="h-full w-full object-cover" compact />
             ) : (
               <ImageIcon size={16} className="absolute inset-0 m-auto text-muted" />
             )}

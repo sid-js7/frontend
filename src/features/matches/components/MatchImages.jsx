@@ -9,6 +9,7 @@ import { useUpdateMatchImageMutation, useUploadLeaderboardImageMutation } from '
 import { IMAGE_EDITABLE_STATUSES, imageFileError, LEADERBOARD_IMAGE_STATUSES, safeImageUrl } from '../config/match.config';
 import { formatDateTime } from '../utils/format';
 import ImagePicker from './ImagePicker';
+import StoredImage from './StoredImage';
 
 /**
  * The match banner: shown with the match in the bot. Replaceable while the
@@ -22,7 +23,7 @@ export function MatchImageCard({ match, onFlash, className = '' }) {
   return (
     <figure className={`group relative overflow-hidden border border-line bg-bg ${className}`}>
       {url ? (
-        <img src={url} alt={`${match.title} banner`} loading="lazy" referrerPolicy="no-referrer" className="h-full w-full object-cover" />
+        <StoredImage src={url} alt={`${match.title} banner`} className="h-full w-full object-cover" />
       ) : (
         <div className="grid h-full w-full place-items-center text-xs text-muted">
           <span className="flex flex-col items-center gap-1">
@@ -92,12 +93,11 @@ export function LeaderboardImageCard({ match, onFlash, className = '' }) {
       </header>
       {url ? (
         <a href={url} target="_blank" rel="noopener noreferrer" className="group relative block">
-          <img
+          <StoredImage
             src={url}
             alt="Final standings screenshot"
-            loading="lazy"
-            referrerPolicy="no-referrer"
             className="max-h-56 w-full object-contain bg-bg"
+            fallbackClassName="h-32 w-full"
           />
           <span className="absolute top-2 right-2 inline-flex items-center gap-1 bg-black/70 px-2 py-0.5 text-[0.6875rem] text-white opacity-0 transition-opacity group-hover:opacity-100">
             <ExternalLink size={11} /> Full size
