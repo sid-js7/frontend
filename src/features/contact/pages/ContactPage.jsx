@@ -5,8 +5,6 @@ import PageHeader from '@/shared/components/ui/PageHeader';
 import { SITE } from '@/shared/config/site.config';
 import { useReveal } from '@/shared/hooks/useReveal';
 
-import ContactForm from '../components/ContactForm';
-
 const CHANNELS = [
   {
     icon: MessageCircle,
@@ -19,7 +17,7 @@ const CHANNELS = [
   {
     icon: Mail,
     title: 'Email',
-    text: 'For detailed queries & documents.',
+    text: 'For detailed queries & screenshots.',
     value: SITE.supportEmail,
     href: `mailto:${SITE.supportEmail}`
   },
@@ -47,8 +45,8 @@ export default function ContactPage() {
         subtitle="Room ID not received? Payment stuck? Want to partner with us? Reach the GraxArena team here."
       />
 
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 sm:px-6 lg:grid-cols-[1fr_1.4fr] lg:px-8">
-        <div className="space-y-4">
+      <div className="mx-auto mt-10 max-w-7xl space-y-4 px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-4 md:grid-cols-3">
           {CHANNELS.map(({ icon: Icon, title, text, value, href, external }, i) => {
             const body = (
               <>
@@ -68,7 +66,7 @@ export default function ContactPage() {
               <a
                 key={title}
                 href={href}
-                data-reveal="left"
+                data-reveal
                 style={{ '--d': `${i * 0.1}s` }}
                 className={cls}
                 {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
@@ -76,25 +74,19 @@ export default function ContactPage() {
                 {body}
               </a>
             ) : (
-              <div key={title} data-reveal="left" style={{ '--d': `${i * 0.1}s` }} className={cls}>
+              <div key={title} data-reveal style={{ '--d': `${i * 0.1}s` }} className={cls}>
                 {body}
               </div>
             );
           })}
-
-          <div data-reveal="left" className="flex gap-3 border border-brand bg-brand/5 p-5 text-sm">
-            <ShieldAlert size={20} className="shrink-0 text-brand" />
-            <p className="text-muted">
-              {SITE.name} staff will <span className="font-semibold text-fg">never</span> DM you first asking for
-              money, OTPs or passwords. Only trust the official bot.
-            </p>
-          </div>
         </div>
 
-        <div data-reveal="right" className="hud shadow-ink border border-line bg-surface p-6 sm:p-8">
-          <h2 className="text-4xl leading-none font-bold">Send a message</h2>
-          <p className="mt-1 mb-6 text-sm text-muted">We usually respond within a few hours.</p>
-          <ContactForm />
+        <div data-reveal className="flex gap-3 border border-brand bg-brand/5 p-5 text-sm">
+          <ShieldAlert size={20} className="shrink-0 text-brand" />
+          <p className="text-muted">
+            {SITE.name} staff will <span className="font-semibold text-fg">never</span> DM you first asking for
+            money, OTPs or passwords. Only trust the official bot.
+          </p>
         </div>
       </div>
     </div>

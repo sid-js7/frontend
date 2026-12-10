@@ -1,4 +1,4 @@
-import { CalendarDays } from 'lucide-react';
+import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -67,11 +67,25 @@ export default function LegalPage({ docKey }) {
         <div data-read-progress className="h-full origin-left scale-x-0 bg-brand" />
       </div>
 
-      <PageHeader eyebrow={doc.eyebrow} title={doc.title} subtitle={doc.intro}>
-        <p className="mt-5 inline-flex items-center gap-2 text-xs tracking-wider text-muted uppercase">
-          <CalendarDays size={14} className="text-brand" /> Last updated: {SITE.lastUpdated}
-        </p>
-      </PageHeader>
+      <PageHeader eyebrow={doc.eyebrow} title={doc.title} subtitle={doc.intro} />
+
+      {doc.summary && (
+        <div className="mx-auto mb-10 max-w-7xl px-4 sm:px-6 lg:px-8">
+          <section aria-labelledby="summary-title" className="border border-brand bg-brand/5 p-6">
+            <h2 id="summary-title" className="font-display text-sm font-bold tracking-[0.25em] text-brand uppercase">
+              At a glance
+            </h2>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {doc.summary.map((item) => (
+                <li key={item} className="flex gap-2 text-sm leading-relaxed text-fg">
+                  <ShieldCheck size={16} className="mt-0.5 shrink-0 text-brand" aria-hidden="true" />
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
 
       <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[260px_1fr] lg:px-8">
         <aside className="lg:sticky lg:top-24 lg:self-start">
@@ -115,9 +129,44 @@ export default function LegalPage({ docKey }) {
                 <span className="mr-2 text-brand">{String(i + 1).padStart(2, '0')}.</span>
                 {s.h}
               </h2>
+              {s.callout && (
+                <p className="!text-fg border-l-4 border-brand bg-brand/5 px-4 py-3 font-semibold">{s.callout}</p>
+              )}
               {s.p?.map((para) => (
                 <p key={para}>{para}</p>
               ))}
+              {s.table && (
+                <div className="mb-4 overflow-x-auto border border-line">
+                  <table className="w-full min-w-[560px] text-left text-sm">
+                    <thead className="bg-surface">
+                      <tr>
+                        {s.table.head.map((h) => (
+                          <th key={h} scope="col" className="border-b border-line px-4 py-3 font-semibold text-fg">
+                            {h}
+                          </th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {s.table.rows.map((row) => (
+                        <tr key={row[0]} className="border-b border-line last:border-b-0 align-top">
+                          {row.map((cell, ci) =>
+                            ci === 0 ? (
+                              <th key={ci} scope="row" className="px-4 py-3 font-medium text-fg">
+                                {cell}
+                              </th>
+                            ) : (
+                              <td key={ci} className="px-4 py-3 leading-relaxed text-muted">
+                                {cell}
+                              </td>
+                            )
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
               {s.list && (
                 <ul>
                   {s.list.map((item) => (
@@ -125,6 +174,9 @@ export default function LegalPage({ docKey }) {
                   ))}
                 </ul>
               )}
+              {s.after?.map((para) => (
+                <p key={para}>{para}</p>
+              ))}
             </section>
           ))}
 

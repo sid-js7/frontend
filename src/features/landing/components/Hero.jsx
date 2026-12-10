@@ -17,7 +17,7 @@ const STAT_BORDERS = [
   'border-l border-t min-[380px]:border-t-0'
 ];
 
-/** "@GraxArenaBot" from https://t.me/GraxArenaBot (falls back to "the GraxArena bot"). */
+/** "@GraxArena_Bot" from https://t.me/GraxArena_Bot (falls back to "the GraxArena bot"). */
 const botHandle = (() => {
   try {
     const name = new URL(SITE.telegramBotUrl).pathname.replace(/^\/+|\/+$/g, '');

@@ -28,12 +28,11 @@ export const SITE = Object.freeze({
   tagline: 'Squad up. Lock in. Top the board.',
   legalEntity: 'GraxArena',
   telegramBotUrl: safeUrl(env.VITE_TELEGRAM_BOT_URL, {
-    fallback: 'https://t.me/GraxArenaBot',
+    fallback: 'https://t.me/GraxArena_Bot',
     allowedHosts: ['t.me', 'telegram.me']
   }),
   supportEmail: safeEmail(env.VITE_SUPPORT_EMAIL, 'support@graxarena.com'),
-  supportHours: 'Mon – Sun, 10:00 AM – 10:00 PM IST',
-  lastUpdated: '28 November 2026'
+  supportHours: 'Mon – Sun, 10:00 AM – 10:00 PM IST'
 });
 
 export const GAMES = Object.freeze([
