@@ -1,0 +1,61 @@
+# GraxArena frontend on its own server: builds the site and serves it with Caddy
+# (automatic HTTPS). Settings come from .env.docker, never from .env (that one is
+# for local dev and points at localhost):
+#
+#   cp .env.docker.example .env.docker   # then fill it in
+#   docker compose --env-file .env.docker up -d --build
+#
+# Redeploy after a change: run the same command again. The build container
+# replaces the files in the shared volume and Caddy serves them at once.
+
+name: graxarena-frontend
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "20m"
+    max-file: "5"
+
+services:
+  # Builds the site, copies it into the `site` volume, then exits.
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:?set VITE_API_URL in .env.docker (https://api.example.com/api/v1)}
+        VITE_TELEGRAM_BOT_URL: ${VITE_TELEGRAM_BOT_URL:?set VITE_TELEGRAM_BOT_URL in .env.docker}
+        VITE_SUPPORT_EMAIL: ${VITE_SUPPORT_EMAIL:?set VITE_SUPPORT_EMAIL in .env.docker}
+        # Without it the site's CSP blocks match images from S3.
+        VITE_IMAGE_BASE_URL: ${VITE_IMAGE_BASE_URL:?set VITE_IMAGE_BASE_URL in .env.docker}
+    container_name: graxarena-frontend-build
+    restart: "no"
+    logging: *default-logging
+    volumes:
+      - site:/output
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: graxarena-caddy
+    depends_on:
+      frontend:
+        condition: service_completed_successfully
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-graxarena.com}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - site:/srv:ro
+      # Certificates live here: keep this volume, or Let's Encrypt rate limits can hit.
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+    logging: *default-logging
+
+volumes:
+  site:
+  caddy_data:
+  caddy_config:

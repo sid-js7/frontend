@@ -1,0 +1,41 @@
+# Serves the built GraxArena site with automatic HTTPS (Let's Encrypt).
+# SITE_DOMAIN comes from docker-compose.yml, which defaults it to graxarena.com.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	root * /srv
+
+	# Content-Security-Policy is set by the <meta> tag that vite.config.js adds to
+	# index.html. Do not add a second CSP here: both would apply.
+	# Same headers as public/_headers.
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()"
+		Cross-Origin-Opener-Policy same-origin
+		Strict-Transport-Security "max-age=63072000; includeSubDomains; preload"
+		-Server
+	}
+
+	# Vite puts content-hashed files in /assets: cache them for a year.
+	# Everything else (index.html, theme-init.js, images in public/) is revalidated,
+	# so a new deploy shows up at once.
+	@hashed path /assets/*
+	header @hashed Cache-Control "public, max-age=31536000, immutable"
+	header ?Cache-Control "no-cache"
+
+	# Netlify-only file; nothing to serve.
+	@netlify path /_headers
+	respond @netlify 404
+
+	# Single-page app: unknown paths load index.html and React Router takes over.
+	try_files {path} /index.html
+	file_server
+}
+
+# www goes to the main domain. Needs a DNS record for www too.
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
