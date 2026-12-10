@@ -69,7 +69,7 @@ export function TransactionView({ id, onOpenWallet }) {
           </div>
 
           {(tx.reversalOf || tx.reversedBy) && (
-            <p className="flex items-start gap-2 border-l-2 border-warn bg-warn/10 px-3 py-2 text-[13px]">
+            <p className="flex items-start gap-2 border-l-2 border-warn bg-warn/10 px-3 py-2 text-[0.8125rem]">
               <Undo2 size={15} className="mt-0.5 shrink-0 text-warn" />
               {tx.reversalOf
                 ? 'This transaction reverses an earlier one.'
@@ -78,8 +78,8 @@ export function TransactionView({ id, onOpenWallet }) {
           )}
 
           <div className="overflow-hidden border border-line">
-            <table className="w-full text-left text-[13px]">
-              <thead className="bg-surface-2 font-display text-[11px] tracking-widest text-muted uppercase">
+            <table className="w-full text-left text-[0.8125rem]">
+              <thead className="bg-surface-2 font-display text-[0.6875rem] tracking-widest text-muted uppercase">
                 <tr>
                   <th className="px-3 py-2 font-bold">Wallet</th>
                   <th className="px-3 py-2 font-bold">Side</th>
@@ -101,7 +101,7 @@ export function TransactionView({ id, onOpenWallet }) {
                         ) : (
                           <span className="font-semibold">{w ? walletName(w) : 'Wallet'}</span>
                         )}
-                        <span className="block text-[11px] text-muted">
+                        <span className="block text-[0.6875rem] text-muted">
                           {w ? `${ownerLabel(w)} · ${ACCOUNT_LABEL[w.accountType] ?? w.accountType}` : String(e.walletId)}
                         </span>
                       </td>

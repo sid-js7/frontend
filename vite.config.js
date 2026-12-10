@@ -19,13 +19,14 @@ const securityHeaders = {
  * (In dev, Vite's React Refresh needs an inline script, which a strict
  * CSP would block.)
  */
-function cspPlugin(apiOrigin) {
+function cspPlugin(apiOrigin, imageOrigin) {
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    "img-src 'self' data:",
+    // Match banners and standings screenshots are served from S3 / a CDN.
+    `img-src 'self' data: blob:${imageOrigin ? ` ${imageOrigin}` : ''}`,
     `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
     "object-src 'none'",
     "base-uri 'self'",
@@ -58,7 +59,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
 
   return {
-    plugins: [react(), tailwindcss(), cspPlugin(originOf(env.VITE_API_URL || env.VITE_API_BASE_URL))],
+    plugins: [react(), tailwindcss(), cspPlugin(originOf(env.VITE_API_URL || env.VITE_API_BASE_URL), originOf(env.VITE_IMAGE_BASE_URL))],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

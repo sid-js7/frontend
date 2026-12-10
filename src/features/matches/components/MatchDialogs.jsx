@@ -192,7 +192,8 @@ export function CompleteDialog({ match, pendingResults, unpaidWinners, open, onC
       text: `Match completed. Results are final.${held > 0 ? ` ${formatINR(held)} is left in escrow — transfer it next.` : ''}`
     };
   });
-  const blocked = pendingResults > 0 || unpaidWinners > 0;
+  const noImage = !match.leaderboardImage?.url;
+  const blocked = noImage || pendingResults > 0 || unpaidWinners > 0;
   return (
     <Modal
       open={open}
@@ -218,9 +219,14 @@ export function CompleteDialog({ match, pendingResults, unpaidWinners, open, onC
           <FormAlert
             tone="warn"
             title={
-              pendingResults > 0 ? `${plural(pendingResults, 'team')} without a result` : `${plural(unpaidWinners, 'winner')} not paid yet`
+              noImage
+                ? 'Standings screenshot missing'
+                : pendingResults > 0
+                  ? `${plural(pendingResults, 'team')} without a result`
+                  : `${plural(unpaidWinners, 'winner')} not paid yet`
             }
           >
+            {noImage && 'Upload the final standings screenshot on the match or leaderboard page. '}
             {pendingResults > 0 && 'Save a rank (or disqualify) every team on the leaderboard. '}
             {unpaidWinners > 0 && 'Every team with winnings must be paid. '}
             <Link to={`/admin/leaderboard/${match._id}`} className="font-semibold underline underline-offset-2">

@@ -13,7 +13,7 @@ import { CHAT, STEPS } from '../data/landing.data';
 function Phone() {
   return (
     <div className="relative mx-auto w-full max-w-[17.5rem] sm:max-w-[20rem]">
-      <div aria-hidden="true" className="absolute inset-x-0 -inset-y-8 -z-10 bg-brand/20 blur-3xl" />
+      <div aria-hidden="true" className="absolute inset-x-0 -inset-y-12 -z-10 sm:-inset-x-10 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--brand)_24%,transparent),transparent)]" />
       <div className="rounded-[2.4rem] border border-line bg-fg/90 p-2.5 shadow-ink dark:bg-surface-2">
         <div className="overflow-hidden rounded-[1.9rem] bg-bg">
           <div className="flex items-center gap-3 border-b border-line bg-surface px-4 pt-5 pb-3">

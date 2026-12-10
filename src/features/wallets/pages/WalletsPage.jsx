@@ -2,6 +2,8 @@ import { Landmark, Search, Users, Wallet, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import MobileBack from '@/features/admin/components/MobileBack';
+import { useScrollTopOnPick } from '@/features/admin/hooks/useScrollTopOnPick';
 import ButtonGroup from '@/features/admin/components/ButtonGroup';
 import Pagination from '@/features/admin/components/Pagination';
 import Panel from '@/features/admin/components/Panel';
@@ -38,6 +40,7 @@ export default function WalletsPage() {
   const [params, setParams] = useSearchParams();
   const selected = isObjectId(params.get('wallet')) ? params.get('wallet') : null;
   const [txId, setTxId] = useState(null);
+  useScrollTopOnPick(selected);
 
   useEffect(() => {
     document.title = `Wallets — ${SITE.name} Admin`;
@@ -64,12 +67,13 @@ export default function WalletsPage() {
       <SystemStrip selected={selected} onSelect={select} />
 
       <div className="grid gap-3 lg:min-h-0 lg:flex-1 lg:grid-cols-12 lg:grid-rows-1">
-        <PlayerWallets selected={selected} onSelect={select} className="max-h-[32rem] min-h-0 lg:col-span-5 lg:max-h-none" />
+        <PlayerWallets selected={selected} onSelect={select} className={`min-h-0 lg:col-span-5 ${selected ? 'max-lg:hidden' : ''}`} />
+        {selected && <MobileBack onClick={() => select(null)} label="All wallets" />}
         <WalletDetail
           key={selected ?? 'none'}
           walletId={selected}
           onOpenTransaction={setTxId}
-          className="max-h-[40rem] min-h-80 lg:col-span-7 lg:max-h-none lg:min-h-0"
+          className={`min-h-80 lg:col-span-7 lg:min-h-0 ${selected ? '' : 'max-lg:hidden'}`}
         />
       </div>
 
@@ -124,7 +128,7 @@ function SystemStrip({ selected, onSelect }) {
           }`}
         >
           <span className={`absolute inset-x-0 top-0 h-0.5 ${selected === w._id ? 'bg-brand' : 'bg-fg/10'}`} />
-          <span className="flex items-center gap-1.5 truncate text-[11px] font-semibold tracking-wider text-muted uppercase">
+          <span className="flex items-center gap-1.5 truncate text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">
             <Landmark size={12} className="shrink-0 text-brand" /> {walletName(w)}
           </span>
           <span className={`mt-0.5 block truncate font-display text-xl leading-tight font-bold tabular-nums ${w.balance < 0 ? 'text-brand' : ''}`}>
@@ -136,13 +140,13 @@ function SystemStrip({ selected, onSelect }) {
         const t = playerTotal(type);
         return (
           <div key={type} className="relative min-w-0 overflow-hidden border border-dashed border-line bg-surface-2/40 px-3 py-2">
-            <span className="flex items-center gap-1.5 truncate text-[11px] font-semibold tracking-wider text-muted uppercase">
+            <span className="flex items-center gap-1.5 truncate text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">
               <Users size={12} className="shrink-0 text-brand" /> All {WALLET_TYPE_LABEL[type].toLowerCase()}
             </span>
             <span className="mt-0.5 block truncate font-display text-xl leading-tight font-bold tabular-nums">
               {t ? money(t.totalBalance) : '—'}
             </span>
-            {t && <span className="absolute top-2 right-2 text-[10px] text-muted tabular-nums">{t.walletCount} wallets</span>}
+            {t && <span className="absolute top-2 right-2 text-[0.625rem] text-muted tabular-nums">{t.walletCount} wallets</span>}
           </div>
         );
       })}
@@ -266,7 +270,7 @@ function PlayerWallets({ selected, onSelect, className }) {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold">{ownerLabel(w)}</span>
-                      <span className="block truncate text-[11px] text-muted">
+                      <span className="block truncate text-[0.6875rem] text-muted">
                         {walletName(w)}
                         {w.status === 'blocked' && <span className="ml-1.5 font-semibold text-brand uppercase">· blocked</span>}
                       </span>

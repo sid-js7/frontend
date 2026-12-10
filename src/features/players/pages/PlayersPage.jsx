@@ -2,6 +2,8 @@ import { BadgeCheck, Loader2, RefreshCw, Search, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import MobileBack from '@/features/admin/components/MobileBack';
+import { useScrollTopOnPick } from '@/features/admin/hooks/useScrollTopOnPick';
 import ButtonGroup from '@/features/admin/components/ButtonGroup';
 import Flash from '@/features/admin/components/Flash';
 import Pagination from '@/features/admin/components/Pagination';
@@ -58,6 +60,7 @@ export default function PlayersPage() {
   const items = data?.items ?? [];
   const total = data?.pagination?.totalDocs ?? 0;
   const filtered = Boolean(search || banned || verified || from || to);
+  useScrollTopOnPick(selected);
 
   useEffect(() => {
     document.title = `Players — ${SITE.name} Admin`;
@@ -124,7 +127,7 @@ export default function PlayersPage() {
         <Panel
           title="Players"
           icon={Users}
-          className="max-h-[38rem] min-h-0 lg:col-span-5 lg:max-h-none"
+          className={`min-h-0 lg:col-span-5 ${selected ? 'max-lg:hidden' : ''}`}
           bodyClassName="flex min-h-0 flex-col"
           right={
             <span className="inline-flex items-center gap-2 text-xs text-muted tabular-nums">
@@ -149,7 +152,7 @@ export default function PlayersPage() {
                 </option>
               ))}
             </select>
-            <span className="flex items-center gap-1 text-xs text-muted">
+            <span className="flex flex-wrap items-center gap-1 text-xs text-muted">
               <label htmlFor="player-from">Joined</label>
               <input
                 id="player-from"
@@ -207,12 +210,13 @@ export default function PlayersPage() {
           )}
         </Panel>
 
+        {selected && <MobileBack onClick={() => update({ id: '' }, { keepPage: true })} label="All players" />}
         {/* Detail */}
         <PlayerDetail
           key={selected ?? 'none'}
           playerId={selected}
           onFlash={setFlash}
-          className="max-h-[48rem] min-h-80 lg:col-span-7 lg:max-h-none lg:min-h-0"
+          className={`min-h-80 lg:col-span-7 lg:min-h-0 ${selected ? '' : 'max-lg:hidden'}`}
         />
       </div>
     </div>
@@ -242,16 +246,16 @@ function PlayerRow({ player: p, on, onClick }) {
             <span className="truncate text-sm font-semibold">{playerName(p) ?? 'Player'}</span>
             {p.isVerified && <BadgeCheck size={13} className="shrink-0 text-up" aria-label="Email verified" />}
             {p.isBanned && (
-              <span className="shrink-0 border border-brand/40 bg-brand/10 px-1 font-display text-[10px] font-bold tracking-widest text-brand uppercase">
+              <span className="shrink-0 border border-brand/40 bg-brand/10 px-1 font-display text-[0.625rem] font-bold tracking-widest text-brand uppercase">
                 Banned
               </span>
             )}
           </span>
-          <span className="block truncate text-[11px] text-muted">
+          <span className="block truncate text-[0.6875rem] text-muted">
             {[playerHandle(p), `TG ${p.telegramId}`].filter(Boolean).join(' · ')}
           </span>
         </span>
-        <span className="shrink-0 text-right text-[11px] text-muted">
+        <span className="shrink-0 text-right text-[0.6875rem] text-muted">
           <span className="block">Joined</span>
           <span className="tabular-nums">{formatShort(p.createdAt)}</span>
         </span>

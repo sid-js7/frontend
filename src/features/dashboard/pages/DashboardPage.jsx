@@ -65,9 +65,9 @@ import {
 const GAME_LABEL = { bgmi: 'BGMI', free_fire: 'Free Fire' };
 
 /** Panel body that scrolls inside its box instead of growing the page. */
-const SCROLL_BODY = 'thin-scroll overflow-y-auto p-4';
+const SCROLL_BODY = 'thin-scroll p-4 lg:overflow-y-auto';
 /** Grid cell: fixed box on desktop, capped scrolling box on small screens. */
-const CELL = 'min-h-0 max-h-[26rem] lg:max-h-none';
+const CELL = 'min-h-0';
 
 /**
  * Admin home: the platform's financial health now (GET /app/dashboard/summary)
@@ -119,7 +119,7 @@ export default function DashboardPage() {
             {s?.generatedAt && ` · Updated ${stamp(s.generatedAt)}${s.cached ? ' (cached)' : ''}`}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           {s && <HealthBadge status={s.status} />}
           <Segmented label="Period" options={RANGES} value={rangeKey} onChange={setRange} />
           <button
@@ -319,7 +319,7 @@ function FlowsPanel({ q, className }) {
                   tone={f.totals.netIncome < 0 ? 'text-brand' : 'text-up'}
                 />
               </div>
-              <dl className="border-t border-line px-4 py-2 text-[13px]">
+              <dl className="border-t border-line px-4 py-2 text-[0.8125rem]">
                 <Row label="Withdrawals paid" value={moneyShort(f.totals.events.withdrawal_payout?.amount)} />
                 <Row label="Net deposits" value={moneyShort(f.totals.kpis.netDeposits)} />
                 <Row label="Bonuses" value={moneyShort(f.totals.events.bonus?.amount)} />
@@ -488,7 +488,7 @@ function TournamentsPanel({ q, className }) {
                   <div className="mt-2">
                     <Meter value={g.fillRate} label="Fill" right={percent(g.fillRate, 0)} />
                   </div>
-                  <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted">
+                  <ul className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[0.6875rem] text-muted">
                     {Object.keys(MATCH_STATUS_LABEL).map((st) => (
                       <li key={st} className="inline-flex items-center gap-1">
                         <span className={`h-1.5 w-1.5 rounded-full ${STATUS_DOT[st]}`} /> {MATCH_STATUS_LABEL[st]}{' '}
@@ -521,7 +521,7 @@ function BooksPanel({ q, superAdmin, className }) {
         {(s) => {
           const { assets, liabilities, equity, income } = s.balances;
           return (
-            <div className="space-y-4 text-[13px]">
+            <div className="space-y-4 text-[0.8125rem]">
               <dl>
                 <SubHead>Trial balance</SubHead>
                 <Row label="Debits" value={money(s.trialBalance.debits)} />
@@ -635,7 +635,7 @@ function HealthPanel({ q, className }) {
         {(s) => {
           const check = s.ledger.lastCheck;
           return (
-            <div className="space-y-4 text-[13px]">
+            <div className="space-y-4 text-[0.8125rem]">
               <AlertsList alerts={s.alerts} />
 
               <dl>

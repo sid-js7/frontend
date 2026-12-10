@@ -115,7 +115,7 @@ export default function ContactForm() {
       </div>
       <Field id="c-message" label="Message" error={errors.message}>
         <textarea id="c-message" name="message" rows={5} maxLength={LIMITS.message} value={values.message} onChange={onChange} className={`${inputCls(errors.message)} resize-y`} placeholder="Include your player ID and match name if this is about a match." {...aria('message')} />
-        <p className="mt-1 text-right text-[11px] text-muted">
+        <p className="mt-1 text-right text-[0.6875rem] text-muted">
           {values.message.length}/{LIMITS.message}
         </p>
       </Field>

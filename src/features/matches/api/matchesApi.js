@@ -15,6 +15,17 @@ const unwrapPage = (res) => ({
 /** Drops empty values: the backend's query schemas are strict. */
 const compact = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
+/** Uploads get longer than the default 15 s request timeout. */
+const UPLOAD_TIMEOUT_MS = 90_000;
+
+/** One image in "image", plus (create only) the JSON body in "data". */
+function imageForm(image, data) {
+  const form = new FormData();
+  if (data !== undefined) form.append('data', JSON.stringify(data));
+  form.append('image', image);
+  return form;
+}
+
 const api = baseApi.enhanceEndpoints({ addTagTypes: ['Match', 'Registration', 'Leaderboard', 'Dashboard'] });
 
 /** Everything a status change can affect. */
@@ -50,10 +61,36 @@ export const matchesApi = api.injectEndpoints({
       providesTags: (_r, _e, id) => [{ type: 'Match', id }]
     }),
 
+    /**
+     * multipart/form-data: the banner in "image" (required) and the match
+     * fields as JSON in "data". The backend re-encodes the image to JPEG.
+     */
     createMatch: build.mutation({
-      query: (body) => ({ url: '/app/match', method: 'POST', body }),
+      query: ({ data, image }) => ({ url: '/app/match', method: 'POST', body: imageForm(image, data), timeout: UPLOAD_TIMEOUT_MS }),
       transformResponse: unwrap,
       invalidatesTags: [{ type: 'Match', id: 'LIST' }, 'Dashboard']
+    }),
+
+    /** Replaces the banner while the match is open or live. */
+    updateMatchImage: build.mutation({
+      query: ({ id, image }) => ({ url: `/app/match/${idPath(id)}/image`, method: 'PUT', body: imageForm(image), timeout: UPLOAD_TIMEOUT_MS }),
+      transformResponse: unwrap,
+      invalidatesTags: (_r, _e, { id }) => matchTags(id)
+    }),
+
+    /**
+     * Uploads (or replaces) the final-standings screenshot while processing.
+     * Completing the match requires it; a replaced one is kept as evidence.
+     */
+    uploadLeaderboardImage: build.mutation({
+      query: ({ id, image }) => ({
+        url: `/app/match/${idPath(id)}/leaderboard-image`,
+        method: 'PUT',
+        body: imageForm(image),
+        timeout: UPLOAD_TIMEOUT_MS
+      }),
+      transformResponse: unwrap,
+      invalidatesTags: (_r, _e, { id }) => matchTags(id)
     }),
 
     /** Partial edit of an open match: send only the changed fields. */
@@ -91,7 +128,7 @@ export const matchesApi = api.injectEndpoints({
       invalidatesTags: (_r, _e, id) => [...matchTags(id), { type: 'Leaderboard', id }]
     }),
 
-    /** processing → completed, once every team has a result and every winner is paid. */
+    /** processing → completed, once the leaderboard image is in, every team has a result and every winner is paid. */
     completeMatch: build.mutation({
       query: (id) => ({ url: `/app/match/${idPath(id)}/complete`, method: 'PUT' }),
       transformResponse: unwrap,
@@ -164,6 +201,8 @@ export const {
   useListMatchesQuery,
   useGetMatchQuery,
   useCreateMatchMutation,
+  useUpdateMatchImageMutation,
+  useUploadLeaderboardImageMutation,
   useUpdateMatchMutation,
   useDeleteMatchMutation,
   useStartMatchMutation,

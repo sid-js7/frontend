@@ -2,6 +2,8 @@ import { Loader2, ReceiptText, RefreshCw, Search, Undo2, X } from 'lucide-react'
 import { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import MobileBack from '@/features/admin/components/MobileBack';
+import { useScrollTopOnPick } from '@/features/admin/hooks/useScrollTopOnPick';
 import Pagination from '@/features/admin/components/Pagination';
 import Panel from '@/features/admin/components/Panel';
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
@@ -73,6 +75,7 @@ export default function TransactionsPage() {
   const to = /^\d{4}-\d{2}-\d{2}$/.test(get('to')) ? get('to') : '';
   const page = Math.max(1, Number.parseInt(get('page'), 10) || 1);
   const selected = idParam('tx') || null;
+  useScrollTopOnPick(selected);
   const ids = { user: idParam('user'), wallet: idParam('wallet'), ref: idParam('ref') };
   const activeFind = FIND_BY.find((f) => ids[f.value]);
 
@@ -186,7 +189,7 @@ export default function TransactionsPage() {
         <Panel
           title="Transactions"
           icon={ReceiptText}
-          className="max-h-[38rem] min-h-0 lg:col-span-7 lg:max-h-none"
+          className={`min-h-0 lg:col-span-7 ${selected ? 'max-lg:hidden' : ''}`}
           bodyClassName="flex min-h-0 flex-col"
           right={
             <span className="inline-flex items-center gap-2 text-xs text-muted tabular-nums">
@@ -277,12 +280,13 @@ export default function TransactionsPage() {
           )}
         </Panel>
 
+        {selected && <MobileBack onClick={() => update({ tx: '' }, { keepPage: true })} label="All transactions" />}
         {/* Detail */}
         {selected ? (
           <Panel
             title="Transaction"
             icon={ReceiptText}
-            className="max-h-[44rem] min-h-80 lg:col-span-5 lg:max-h-none lg:min-h-0"
+            className="min-h-80 lg:col-span-5 lg:min-h-0"
             bodyClassName="thin-scroll min-h-0 overscroll-contain overflow-y-auto p-4"
             right={
               <button
@@ -298,7 +302,7 @@ export default function TransactionsPage() {
             <TransactionView key={selected} id={selected} onOpenWallet={(id) => navigate(`/admin/wallets?wallet=${id}`)} />
           </Panel>
         ) : (
-          <section className="hud flex min-h-60 items-center justify-center border border-line bg-surface lg:col-span-5 lg:min-h-0">
+          <section className="hud flex min-h-60 items-center justify-center border border-line bg-surface max-lg:hidden lg:col-span-5 lg:min-h-0">
             <EmptyState
               icon={ReceiptText}
               title="Pick a transaction"
@@ -331,7 +335,7 @@ function TxRow({ tx, on, onClick }) {
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
             <span
-              className={`shrink-0 px-1.5 py-px font-display text-[11px] font-bold tracking-widest uppercase ${
+              className={`shrink-0 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest uppercase ${
                 EVENT_TONE[tx.transactionEvent] ?? 'bg-surface-2 text-muted'
               }`}
             >
@@ -342,7 +346,7 @@ function TxRow({ tx, on, onClick }) {
           </span>
           <span className="mt-1 flex flex-wrap gap-1.5">
             {legs.slice(0, 4).map((l) => (
-              <span key={l.key} className="inline-flex max-w-full items-center gap-1 border border-line bg-bg px-1.5 py-px text-[11px]">
+              <span key={l.key} className="inline-flex max-w-full items-center gap-1 border border-line bg-bg px-1.5 py-px text-[0.6875rem]">
                 <span className="truncate text-muted">
                   {l.w ? walletName(l.w) : 'Wallet'}
                   {l.w?.ownerType === 'user' && ` · ${ownerLabel(l.w)}`}
@@ -354,12 +358,12 @@ function TxRow({ tx, on, onClick }) {
                 </span>
               </span>
             ))}
-            {legs.length > 4 && <span className="text-[11px] text-muted">+{legs.length - 4} more</span>}
+            {legs.length > 4 && <span className="text-[0.6875rem] text-muted">+{legs.length - 4} more</span>}
           </span>
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-display text-lg leading-tight font-bold tabular-nums">{money(tx.amount)}</span>
-          <span className="block text-[11px] text-muted">{formatShort(tx.createdAt)}</span>
+          <span className="block text-[0.6875rem] text-muted">{formatShort(tx.createdAt)}</span>
         </span>
       </button>
     </li>

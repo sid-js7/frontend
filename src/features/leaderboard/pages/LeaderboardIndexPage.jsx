@@ -89,7 +89,7 @@ export default function LeaderboardIndexPage() {
                     </span>
                   </span>
                   <span className="hidden shrink-0 text-right sm:block">
-                    <span className="block text-[11px] tracking-wide text-muted uppercase">Prize pool</span>
+                    <span className="block text-[0.6875rem] tracking-wide text-muted uppercase">Prize pool</span>
                     <span className="font-semibold text-gold tabular-nums">{formatINR(m.prizePool)}</span>
                   </span>
                   <ChevronRight size={18} className="shrink-0 text-muted group-hover:text-brand" />

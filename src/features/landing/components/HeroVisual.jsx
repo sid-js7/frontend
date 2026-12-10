@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { BrandMark } from '@/shared/components/ui/Logo';
 import { GAMES } from '@/shared/config/site.config';
-import { gsap, prefersReducedMotion, useGSAP } from '@/shared/lib/gsap';
+import { gsap, prefersLiteMotion, prefersReducedMotion, ScrollTrigger, useGSAP } from '@/shared/lib/gsap';
 
 /*
  * Hero visual: a tactical "drop map". An original island (no real game map),
@@ -50,7 +50,7 @@ const STEPS = ['Join a lobby in the bot', 'Room ID sent to you', 'Paid for rank 
 function useCycle(length, ms) {
   const [i, setI] = useState(0);
   useEffect(() => {
-    if (length < 2 || prefersReducedMotion()) return undefined;
+    if (length < 2 || prefersLiteMotion()) return undefined;
     const t = setInterval(() => setI((n) => (n + 1) % length), ms);
     return () => clearInterval(t);
   }, [length, ms]);
@@ -63,11 +63,18 @@ export default function HeroVisual() {
 
   useGSAP(
     () => {
-      if (prefersReducedMotion()) {
-        gsap.set('[data-zone]', { attr: { cx: 218, cy: 193, r: 120 } });
-        return;
-      }
       const q = gsap.utils.selector(root);
+
+      // Phones, tablets, touch screens and reduced motion: a still map, zone half closed.
+      // The endless loops below repaint the whole SVG (and its mask) every frame,
+      // which is what made the page stutter on phones.
+      if (prefersLiteMotion()) {
+        gsap.set('[data-zone]', { attr: { cx: 218, cy: 193, r: 120 } });
+        if (!prefersReducedMotion()) {
+          gsap.from(q('[data-hv="frame"]'), { autoAlpha: 0, y: 16, duration: 0.6, ease: 'power2.out', delay: 0.15, clearProps: 'all' });
+        }
+        return undefined;
+      }
 
       // Intro: the map screen pops in.
       const intro = gsap.timeline();
@@ -87,11 +94,20 @@ export default function HeroVisual() {
         .to(q('[data-hv="danger"]'), { autoAlpha: 1, duration: 0.6 });
 
       // Drop plane crosses the map.
-      gsap.fromTo(q('[data-hv="plane"]'), { x: -30, y: 34 }, { x: 430, y: 348, duration: 9, ease: 'none', repeat: -1 });
+      const plane = gsap.fromTo(q('[data-hv="plane"]'), { x: -30, y: 34 }, { x: 430, y: 348, duration: 9, ease: 'none', repeat: -1 });
 
       // Radar sweep + ping around the squad.
-      gsap.to(q('[data-hv="sweep"]'), { rotation: 360, svgOrigin: `${ZONE_END.cx} ${ZONE_END.cy}`, duration: 3.2, ease: 'none', repeat: -1 });
-      gsap.fromTo(q('[data-hv="ping"]'), { attr: { r: 12 }, autoAlpha: 0.8 }, { attr: { r: 40 }, autoAlpha: 0, duration: 1.8, ease: 'power2.out', repeat: -1 });
+      const sweep = gsap.to(q('[data-hv="sweep"]'), { rotation: 360, svgOrigin: `${ZONE_END.cx} ${ZONE_END.cy}`, duration: 3.2, ease: 'none', repeat: -1 });
+      const ping = gsap.fromTo(q('[data-hv="ping"]'), { attr: { r: 12 }, autoAlpha: 0.8 }, { attr: { r: 40 }, autoAlpha: 0, duration: 1.8, ease: 'power2.out', repeat: -1 });
+
+      // Only animate while the map is on screen.
+      const loops = [zone, plane, sweep, ping];
+      ScrollTrigger.create({
+        trigger: root.current,
+        start: 'top bottom',
+        end: 'bottom top',
+        onToggle: (self) => loops.forEach((l) => (self.isActive ? l.resume() : l.pause()))
+      });
 
       // Gentle 3D tilt toward the pointer (fine pointers only).
       const stage = root.current;
@@ -123,7 +139,10 @@ export default function HeroVisual() {
   return (
     <div ref={root} className="@container relative isolate mx-auto w-full max-w-[25rem] sm:max-w-[30rem] lg:max-w-[34rem]">
       {/* glow */}
-      <div aria-hidden="true" className="absolute inset-[8%] -z-10 rounded-full bg-brand/30 blur-[80px]" />
+      <div
+        aria-hidden="true"
+        className="absolute -inset-[6%] -z-10 bg-[radial-gradient(closest-side,color-mix(in_oklab,var(--brand)_32%,transparent),transparent)]"
+      />
 
       <div data-hv="tilt" className="relative">
         {/* Map screen */}
@@ -226,29 +245,30 @@ export default function HeroVisual() {
 
               {/* HUD overlays */}
               <div className="pointer-events-none absolute inset-x-[4%] top-[4.5%] flex items-start justify-between gap-2">
-                <p className="flex items-center gap-[1.6cqw] border border-line bg-surface/85 px-[2.2cqw] py-[1.2cqw] backdrop-blur">
+                <p className="flex items-center gap-[1.6cqw] border border-line bg-surface/95 px-[2.2cqw] py-[1.2cqw] lg:bg-surface/85 lg:backdrop-blur">
                   <span className="relative flex h-[1.8cqw] w-[1.8cqw]">
                     <span className="absolute inset-0 animate-ping-soft rounded-full bg-brand" />
                     <span className="relative h-full w-full rounded-full bg-brand" />
                   </span>
-                  <span key={drop.map} className="animate-rise font-display text-[3.4cqw] leading-none font-bold tracking-wider text-fg uppercase">
+                  <span key={drop.map} className="animate-rise font-display text-[max(11px,3.4cqw)] leading-none font-bold tracking-wider text-fg uppercase">
                     {drop.map}
                     <span className="text-muted"> · {drop.game}</span>
                   </span>
                 </p>
-                <p className="border border-line bg-surface/85 px-[2.2cqw] py-[1.2cqw] font-display text-[3.4cqw] leading-none font-bold tracking-wider text-muted uppercase backdrop-blur">
+                <p className="border border-line bg-surface/95 px-[2.2cqw] py-[1.2cqw] font-display text-[max(11px,3.4cqw)] leading-none font-bold tracking-wider text-muted uppercase lg:bg-surface/85 lg:backdrop-blur">
                   Solo · Duo · <span className="text-brand">Squad</span>
                 </p>
               </div>
 
               <p
-                className="pointer-events-none absolute font-display text-[2.8cqw] font-bold tracking-[0.2em] whitespace-nowrap text-fg uppercase"
+                className="pointer-events-none absolute font-display text-[max(9px,2.8cqw)] font-bold tracking-[0.2em] whitespace-nowrap text-fg uppercase"
                 style={{ left: `${(ZONE_END.cx / 400) * 100}%`, top: `${((ZONE_END.cy + ZONE_END.r + 6) / 400) * 100}%`, transform: 'translateX(-50%)' }}
               >
                 Your squad
               </p>
 
-              <ol className="absolute inset-x-[4%] bottom-[4%] grid grid-cols-3 border border-line bg-surface/90 backdrop-blur">
+              {/* Desktop: steps on the map. Below lg they sit under the map in readable text (see below). */}
+              <ol className="absolute inset-x-[4%] bottom-[4%] hidden grid-cols-3 border border-line bg-surface/90 backdrop-blur lg:grid">
                 {STEPS.map((s, i) => (
                   <li key={s} className="flex items-center gap-[1.6cqw] border-l border-line px-[2cqw] py-[1.8cqw] first:border-l-0">
                     <span className="font-display text-[4.6cqw] leading-none font-extrabold text-brand italic">0{i + 1}</span>
@@ -259,6 +279,16 @@ export default function HeroVisual() {
             </div>
           </div>
         </div>
+
+        {/* Phones / tablets: the same steps under the map, at a size you can read. */}
+        <ol className="mt-3 grid grid-cols-3 border border-line bg-surface lg:hidden">
+          {STEPS.map((s, i) => (
+            <li key={s} className="border-l border-line px-3 py-2.5 first:border-l-0">
+              <span className="block font-display text-xl leading-none font-extrabold text-brand italic">0{i + 1}</span>
+              <span className="mt-1 block text-xs leading-snug font-semibold text-fg">{s}</span>
+            </li>
+          ))}
+        </ol>
       </div>
     </div>
   );

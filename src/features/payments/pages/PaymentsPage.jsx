@@ -2,6 +2,8 @@ import { Banknote, Globe, Loader2, RefreshCw, Search, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
+import MobileBack from '@/features/admin/components/MobileBack';
+import { useScrollTopOnPick } from '@/features/admin/hooks/useScrollTopOnPick';
 import ButtonGroup from '@/features/admin/components/ButtonGroup';
 import Flash from '@/features/admin/components/Flash';
 import Pagination from '@/features/admin/components/Pagination';
@@ -60,6 +62,7 @@ export default function PaymentsPage() {
   );
   const items = data?.items ?? [];
   const total = data?.pagination?.totalDocs ?? 0;
+  useScrollTopOnPick(selected);
 
   useEffect(() => {
     document.title = `Payments — ${SITE.name} Admin`;
@@ -136,7 +139,7 @@ export default function PaymentsPage() {
         <Panel
           title="All deposits"
           icon={Banknote}
-          className="max-h-[36rem] min-h-0 lg:col-span-7 lg:max-h-none"
+          className={`min-h-0 lg:col-span-7 ${selected && !orphanLink ? 'max-lg:hidden' : ''}`}
           bodyClassName="flex min-h-0 flex-col"
           right={
             <span className="inline-flex items-center gap-2 text-xs text-muted tabular-nums">
@@ -177,7 +180,7 @@ export default function PaymentsPage() {
           </div>
 
           {/* Column heads */}
-          <div className="hidden shrink-0 grid-cols-[minmax(0,1fr)_6.5rem_7.5rem_6rem] gap-3 border-b border-line px-4 py-1.5 font-display text-[11px] font-bold tracking-widest text-muted uppercase sm:grid">
+          <div className="hidden shrink-0 grid-cols-[minmax(0,1fr)_6.5rem_7.5rem_6rem] gap-3 border-b border-line px-4 py-1.5 font-display text-[0.6875rem] font-bold tracking-widest text-muted uppercase sm:grid">
             <span>Player</span>
             <span className="text-right">Amount</span>
             <span>Status</span>
@@ -221,7 +224,7 @@ export default function PaymentsPage() {
                       >
                         <span className="min-w-0">
                           <span className="block truncate text-sm font-semibold">{playerName(user) ?? 'Player'}</span>
-                          <span className="block truncate text-[11px] text-muted">
+                          <span className="block truncate text-[0.6875rem] text-muted">
                             {user?.telegramId ? `TG ${user.telegramId}` : ''}
                             {p.method ? ` · ${p.method.toUpperCase()}` : ''}
                             {p.paymentEventId ? ` · ${p.paymentEventId}` : ''}
@@ -247,6 +250,7 @@ export default function PaymentsPage() {
           )}
         </Panel>
 
+        {selected && !orphanLink && <MobileBack onClick={() => select(null)} label="All deposits" />}
         {/* Detail (or a Razorpay link we have no deposit for) */}
         {orphanLink ? (
           <OrphanLink
@@ -265,7 +269,7 @@ export default function PaymentsPage() {
             paymentId={selected}
             onFlash={setFlash}
             onOpenTransaction={setTxId}
-            className="max-h-[44rem] min-h-80 lg:col-span-5 lg:max-h-none lg:min-h-0"
+            className={`min-h-80 lg:col-span-5 lg:min-h-0 ${selected ? '' : 'max-lg:hidden'}`}
           />
         )}
       </div>
@@ -289,7 +293,7 @@ function OrphanLink({ linkId, onFlash, onFound, className }) {
   };
   return (
     <Panel title="Razorpay link" icon={Globe} className={className} bodyClassName="thin-scroll min-h-0 overscroll-contain space-y-3 overflow-y-auto p-4">
-      <p className="text-[13px] text-muted">
+      <p className="text-[0.8125rem] text-muted">
         No deposit here has <span className="font-mono text-fg">{linkId}</span> saved. Its reference may still point at one of our
         deposits: syncing matches it and credits it if Razorpay says paid.
       </p>

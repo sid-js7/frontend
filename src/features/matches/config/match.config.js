@@ -176,3 +176,58 @@ export const MAX_REWARDS = 100;
 export const MAX_PAISE = 100_000_000; // ₹10,00,000 per amount (match.schema paiseSchema)
 export const MAX_RESEND = 100; // resendRoomDetailsSchema: per list
 export const TELEGRAM_ID_MAX = 40;
+
+/**
+ * Uploaded images (IMAGE_UPLOAD_CONFIG): JPEG, PNG or WebP up to 5 MB, sent
+ * in the "image" form field. The backend re-encodes them to JPEG.
+ */
+export const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+export const IMAGE_MAX_BYTES = 5 * 1024 * 1024;
+/** The banner can change until the match is played; the standings screenshot only while processing. */
+export const IMAGE_EDITABLE_STATUSES = ['open', 'live'];
+export const LEADERBOARD_IMAGE_STATUSES = ['processing'];
+
+/** Why a picked file can't be uploaded, or null. */
+export function imageFileError(file) {
+  if (!file) return 'Pick an image.';
+  if (!IMAGE_TYPES.includes(file.type)) return 'Use a JPEG, PNG or WebP image.';
+  if (file.size > IMAGE_MAX_BYTES) return 'The image must be 5 MB or smaller.';
+  return null;
+}
+
+/**
+ * The one thing an admin should do next with a match, for list badges and
+ * the detail page hint. `tone`: 'brand' (act now), 'warn' (blocked), 'muted'.
+ */
+export function nextStep(m, now) {
+  if (!m) return null;
+  const startsIn = new Date(m.matchStart).getTime() - now;
+  switch (m.status) {
+    case 'open':
+      if (m.filledSlots >= m.requiredSlot) return { label: 'Ready to start', tone: 'brand', text: 'Enough teams have joined. Start it with the room ID and password.' };
+      if (Number.isFinite(startsIn) && startsIn < 0) return { label: 'Short of teams', tone: 'warn', text: `Start time has passed with ${m.filledSlots} of ${m.requiredSlot} teams needed. Wait, or cancel and refund.` };
+      return { label: `${m.requiredSlot - m.filledSlots} more to start`, tone: 'muted', text: 'Registration is open in the bot. You can start once enough teams have joined.' };
+    case 'live':
+      return { label: 'Being played', tone: 'muted', text: 'When the game ends, move it to processing to enter results.' };
+    case 'processing':
+      if (!m.leaderboardImage?.url) return { label: 'Needs leaderboard image', tone: 'warn', text: 'Upload the final standings screenshot, enter results, pay winners, then complete.' };
+      return { label: 'Enter results', tone: 'brand', text: 'Save every team’s result, pay the winners, then complete the match.' };
+    case 'completed':
+      if (needsTransfer(m)) return { label: 'Balance to transfer', tone: 'brand', text: `${'₹'}${(escrowHeld(m) / 100).toLocaleString('en-IN')} is still in escrow. Transfer it out to close the books.` };
+      return { label: 'Done', tone: 'muted', text: 'Results are final and escrow is cleared.' };
+    case 'cancelled':
+      return { label: 'Cancelled', tone: 'muted', text: 'Every active team was refunded.' };
+    default:
+      return null;
+  }
+}
+
+/** Only http(s) image URLs are rendered. */
+export function safeImageUrl(url) {
+  try {
+    const u = new URL(url);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}

@@ -4,10 +4,18 @@ import { Link } from 'react-router-dom';
 
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
-import { gsap, prefersReducedMotion, useGSAP } from '@/shared/lib/gsap';
+import { gsap, prefersLiteMotion, prefersReducedMotion, useGSAP } from '@/shared/lib/gsap';
 
 import { STATS, TICKER } from '../data/landing.data';
 import HeroVisual from './HeroVisual';
+
+// Stat cell dividers: a 2×2 grid on the narrowest phones (< 380px), one row of 4 from there up.
+const STAT_BORDERS = [
+  '',
+  'border-l',
+  'border-t min-[380px]:border-t-0 min-[380px]:border-l',
+  'border-l border-t min-[380px]:border-t-0'
+];
 
 /** "@GraxArenaBot" from https://t.me/GraxArenaBot (falls back to "the GraxArena bot"). */
 const botHandle = (() => {
@@ -53,6 +61,8 @@ export default function Hero() {
   useGSAP(
     () => {
       if (prefersReducedMotion()) return undefined;
+      // Phones/tablets: text intro only. The big background layers stay still.
+      const lite = prefersLiteMotion();
 
       // Short intro (~1.3s). Content is plain HTML underneath, so it is readable even if JS is slow.
       const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
@@ -60,9 +70,14 @@ export default function Hero() {
         .from('[data-h="line"]', { yPercent: 110, duration: 0.75, stagger: 0.09 }, 0.05)
         .fromTo('[data-h="fill"]', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power2.inOut' }, 0.45)
         .from('[data-h="spark"]', { scale: 0, rotation: -120, duration: 0.6, ease: 'back.out(3)' }, 0.9)
-        .from('[data-h="fade"]', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.07 }, 0.4)
-        .from('[data-h="floor"]', { autoAlpha: 0, duration: 1.2, ease: 'power1.out' }, 0)
-        .from('[data-h="word"]', { yPercent: 30, autoAlpha: 0, duration: 1.4, ease: 'power4.out' }, 0.1);
+        .from('[data-h="fade"]', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.07 }, 0.4);
+      if (!lite) {
+        tl.from('[data-h="floor"]', { autoAlpha: 0, duration: 1.2, ease: 'power1.out' }, 0).from(
+          '[data-h="word"]',
+          { yPercent: 30, autoAlpha: 0, duration: 1.4, ease: 'power4.out' },
+          0.1
+        );
+      }
 
       // Count stats up from 0 (final value is already in the markup).
       gsap.utils.toArray('[data-count]').forEach((el) => {
@@ -71,12 +86,14 @@ export default function Hero() {
         tl.to(obj, { v: target, duration: 1, ease: 'power2.out', onUpdate: () => (el.textContent = String(Math.round(obj.v))) }, 0.7);
       });
 
-      // The ARENA word drifts as you scroll away.
-      gsap.to('[data-h="word"]', {
-        yPercent: -18,
-        ease: 'none',
-        scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true }
-      });
+      // The ARENA word drifts as you scroll away (desktop only: scrubbing on every touch scroll frame is janky on phones).
+      if (!lite) {
+        gsap.to('[data-h="word"]', {
+          yPercent: -18,
+          ease: 'none',
+          scrollTrigger: { trigger: root.current, start: 'top top', end: 'bottom top', scrub: true }
+        });
+      }
 
       // Safety net: never leave the intro half-played (e.g. throttled background tab).
       const t = setTimeout(() => tl.progress(1), 2500);
@@ -90,12 +107,14 @@ export default function Hero() {
       <section ref={root} className="relative isolate overflow-hidden">
         {/* ---- Stage ---- */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+          {/* phones/tablets: one still gradient instead of two swaying, blurred beams */}
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_25%_0%,color-mix(in_oklab,var(--brand)_26%,transparent),transparent_70%)] lg:hidden" />
           {/* spotlights */}
           <div
-            className="absolute -top-[8%] left-[8%] h-[115%] w-[34rem] origin-top animate-beam bg-gradient-to-b from-brand/35 via-brand/10 to-transparent blur-2xl [--beam-from:-14deg] [--beam-to:6deg] [clip-path:polygon(46%_0,54%_0,100%_100%,0_100%)]"
+            className="absolute -top-[8%] left-[8%] hidden h-[115%] w-[34rem] origin-top animate-beam bg-gradient-to-b from-brand/35 via-brand/10 to-transparent blur-2xl [--beam-from:-14deg] [--beam-to:6deg] [clip-path:polygon(46%_0,54%_0,100%_100%,0_100%)] lg:block"
           />
           <div
-            className="absolute -top-[8%] right-[4%] h-[115%] w-[30rem] origin-top animate-beam bg-gradient-to-b from-fg/10 via-brand/10 to-transparent blur-2xl [--beam-from:12deg] [--beam-to:-4deg] [animation-delay:-4s] [clip-path:polygon(46%_0,54%_0,100%_100%,0_100%)]"
+            className="absolute -top-[8%] right-[4%] hidden h-[115%] w-[30rem] origin-top animate-beam bg-gradient-to-b from-fg/10 via-brand/10 to-transparent blur-2xl [--beam-from:12deg] [--beam-to:-4deg] [animation-delay:-4s] [clip-path:polygon(46%_0,54%_0,100%_100%,0_100%)] lg:block"
           />
           {/* arena floor */}
           <div data-h="floor" className="absolute inset-x-0 bottom-0 h-[55%] [perspective:520px]">
@@ -125,11 +144,11 @@ export default function Hero() {
           <div className="@container max-w-2xl lg:max-w-none">
             <p
               data-h="chip"
-              className="cut-sm inline-flex max-w-full items-center gap-2 border border-line bg-surface/70 py-1.5 pr-3 pl-1.5 text-[11px] font-semibold text-muted backdrop-blur sm:text-xs"
+              className="cut-sm inline-flex max-w-full items-center gap-2 border border-line bg-surface/90 py-1.5 pr-3 pl-1.5 text-[11px] font-semibold text-muted sm:text-xs lg:bg-surface/70 lg:backdrop-blur"
             >
               <span className="bg-brand px-1.5 py-0.5 font-display text-[11px] font-bold tracking-widest text-white uppercase">Live</span>
               <span className="truncate">
-                Daily custom-room tournaments · <span className="text-fg">BGMI</span> · <span className="text-fg">Free Fire</span>
+                Daily <span className="hidden min-[380px]:inline">custom-room </span>tournaments · <span className="text-fg">BGMI</span> · <span className="text-fg">Free Fire</span>
               </span>
             </p>
 
@@ -180,11 +199,11 @@ export default function Hero() {
               </Link>
             </p>
 
-            <dl data-h="fade" className="cut mt-8 grid grid-cols-4 border border-line bg-surface/60 backdrop-blur sm:mt-10">
-              {STATS.map((s) => (
+            <dl data-h="fade" className="cut mt-8 grid grid-cols-2 border border-line min-[380px]:grid-cols-4 bg-surface/90 sm:mt-10 lg:bg-surface/60 lg:backdrop-blur">
+              {STATS.map((s, i) => (
                 <div
                   key={s.label}
-                  className="group relative flex flex-col-reverse justify-end border-l border-line px-2.5 py-3 first:border-l-0 sm:px-4 sm:py-4"
+                  className={`group relative flex flex-col-reverse justify-end border-line px-2.5 py-3 sm:px-4 sm:py-4 ${STAT_BORDERS[i] ?? ''}`}
                 >
                   <span aria-hidden="true" className="absolute top-0 left-2.5 h-0.5 w-6 bg-brand transition-[width] duration-300 group-hover:w-12 sm:left-4" />
                   <dt className="mt-1 text-[10px] leading-tight font-semibold tracking-wide text-muted uppercase sm:text-xs">{s.label}</dt>

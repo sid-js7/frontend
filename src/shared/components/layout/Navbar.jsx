@@ -49,7 +49,7 @@ export default function Navbar() {
   return (
     <header
       className={`sticky top-0 z-50 border-b transition-colors duration-300 ${
-        scrolled || open ? 'border-line bg-bg/85 backdrop-blur-xl' : 'border-transparent bg-transparent'
+        scrolled || open ? 'border-line bg-bg/95 lg:bg-bg/85 lg:backdrop-blur-xl' : 'border-transparent bg-transparent'
       }`}
     >
       <nav className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8" aria-label="Main">

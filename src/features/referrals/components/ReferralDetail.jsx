@@ -84,7 +84,7 @@ export default function ReferralDetail({ referralId, onFlash, className = '' }) 
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} className="py-8" />
       ) : r ? (
-        <div className="space-y-4 text-[13px]">
+        <div className="space-y-4 text-[0.8125rem]">
           {/* Reward + status */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -187,13 +187,13 @@ function PlayerCard({ label, user }) {
   const u = user && typeof user === 'object' ? user : null;
   const body = (
     <>
-      <span className="block text-[11px] tracking-wide text-muted uppercase">{label}</span>
+      <span className="block text-[0.6875rem] tracking-wide text-muted uppercase">{label}</span>
       <span className="flex items-center gap-1.5">
         <User size={13} className="shrink-0 text-muted" />
         <span className="truncate font-semibold">{u ? (playerName(u) ?? 'Player') : 'Unknown'}</span>
-        {u?.isBanned && <span className="shrink-0 text-[10px] font-bold text-brand uppercase">banned</span>}
+        {u?.isBanned && <span className="shrink-0 text-[0.625rem] font-bold text-brand uppercase">banned</span>}
       </span>
-      <span className="block truncate text-[11px] text-muted">{u ? [playerHandle(u), `TG ${u.telegramId}`].filter(Boolean).join(' · ') : '—'}</span>
+      <span className="block truncate text-[0.6875rem] text-muted">{u ? [playerHandle(u), `TG ${u.telegramId}`].filter(Boolean).join(' · ') : '—'}</span>
     </>
   );
   return u ? (

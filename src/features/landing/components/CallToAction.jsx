@@ -22,7 +22,7 @@ export default function CallToAction() {
     <section ref={root} className="mx-auto max-w-7xl px-4 pb-14 sm:px-6 sm:pb-20 lg:px-8 lg:pb-28">
       <div data-reveal="scale" className="cut-lg relative isolate overflow-hidden brand-gradient px-5 py-12 text-white sm:px-14 sm:py-20">
         <div aria-hidden="true" className="stripes absolute inset-0 -z-10 opacity-70" />
-        <div aria-hidden="true" className="absolute -top-1/2 -left-1/4 -z-10 h-[150%] w-2/3 rotate-12 bg-gradient-to-b from-white/20 to-transparent blur-3xl" />
+        <div aria-hidden="true" className="absolute -top-1/2 -left-1/4 -z-10 h-[150%] w-2/3 rotate-12 bg-gradient-to-b from-white/15 to-transparent lg:from-white/20 lg:blur-3xl" />
 
         {/* Arena rings + crest */}
         <div

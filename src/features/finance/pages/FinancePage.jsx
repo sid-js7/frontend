@@ -165,9 +165,9 @@ function PositionPanel({ q, className }) {
       ) : q.error ? (
         <ErrorState error={q.error} onRetry={q.refetch} />
       ) : l ? (
-        <div className="space-y-4 text-[13px]">
+        <div className="space-y-4 text-[0.8125rem]">
           <div>
-            <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Available now</p>
+            <p className="text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">Available now</p>
             <p className={`font-display text-4xl leading-none font-extrabold tabular-nums ${l.available > 0 ? 'text-up' : ''}`}>{money(l.available)}</p>
             {l.available < Math.max(0, l.freeCash) && (
               <p className="mt-1 text-xs text-muted">
@@ -223,7 +223,7 @@ function ExpensesPanel({ q, range, onRange, className }) {
         <div className="space-y-4">
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div>
-              <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Spent</p>
+              <p className="text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">Spent</p>
               <p className="font-display text-4xl leading-none font-extrabold tabular-nums">{money(x.total.amount)}</p>
             </div>
             <p className="text-xs text-muted">

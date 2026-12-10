@@ -94,7 +94,7 @@ export default function WalletDetail({ walletId, onOpenTransaction, className = 
           <div className="shrink-0 space-y-3 border-b border-line p-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Balance</p>
+                <p className="text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">Balance</p>
                 <p className={`font-display text-4xl leading-none font-extrabold tabular-nums ${w.balance < 0 ? 'text-brand' : ''}`}>
                   {money(w.balance)}
                 </p>
@@ -111,7 +111,7 @@ export default function WalletDetail({ walletId, onOpenTransaction, className = 
                 </div>
               </dl>
             </div>
-            <p className="flex items-center gap-1.5 text-[11px] text-muted">
+            <p className="flex items-center gap-1.5 text-[0.6875rem] text-muted">
               <span className="font-mono">{w._id}</span>
               <CopyButton value={w._id} />
             </p>
@@ -120,7 +120,7 @@ export default function WalletDetail({ walletId, onOpenTransaction, className = 
               <p className="text-xs text-brand">{verifyQ.error.message ?? 'Could not verify this wallet.'}</p>
             )}
             {v && (
-              <div className={`border-l-2 px-3 py-2 text-[13px] ${v.consistent ? 'border-up bg-up/10' : 'border-brand bg-brand/10'}`}>
+              <div className={`border-l-2 px-3 py-2 text-[0.8125rem] ${v.consistent ? 'border-up bg-up/10' : 'border-brand bg-brand/10'}`}>
                 <p className="flex items-center gap-1.5 font-semibold">
                   {v.consistent ? <CheckCircle2 size={15} className="text-up" /> : <AlertOctagon size={15} className="text-brand" />}
                   {v.consistent
@@ -213,7 +213,7 @@ export default function WalletDetail({ walletId, onOpenTransaction, className = 
                           <span className={`block font-semibold tabular-nums ${change > 0 ? 'text-up' : change < 0 ? 'text-brand' : ''}`}>
                             {signedMoney(change)}
                           </span>
-                          <span className="block text-[11px] text-muted">{formatShort(tx.createdAt)}</span>
+                          <span className="block text-[0.6875rem] text-muted">{formatShort(tx.createdAt)}</span>
                         </span>
                       </button>
                     </li>

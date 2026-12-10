@@ -14,8 +14,11 @@ export function HealthBadge({ status }) {
   const s = STATUS[status] ?? STATUS.warning;
   const Icon = s.icon;
   return (
-    <span className={`inline-flex h-9 items-center gap-1.5 border px-3 font-display text-sm font-bold tracking-widest whitespace-nowrap uppercase ${s.cls}`}>
-      <Icon size={15} /> {s.label}
+    <span
+      title={s.label}
+      className={`inline-flex h-9 shrink-0 items-center gap-1.5 border px-2.5 font-display text-sm font-bold tracking-widest whitespace-nowrap uppercase sm:px-3 ${s.cls}`}
+    >
+      <Icon size={15} /> <span className="max-sm:sr-only">{s.label}</span>
     </span>
   );
 }
@@ -41,7 +44,7 @@ export function KpiTile({ label, value, sub, tone = 'text-fg', icon: Icon }) {
     <div className="relative min-w-0 overflow-hidden border border-line bg-surface px-3.5 py-3 shadow-ink">
       <span className={`absolute inset-x-0 top-0 h-0.5 ${ACCENT[tone] ?? 'bg-fg/15'}`} />
       <div className="flex items-center justify-between gap-2">
-        <p className="truncate text-[11px] font-semibold tracking-wider text-muted uppercase">{label}</p>
+        <p className="truncate text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">{label}</p>
         {Icon && (
           <span className="grid h-7 w-7 shrink-0 -skew-x-6 place-items-center bg-brand/10 text-brand">
             <Icon size={15} />
@@ -49,7 +52,7 @@ export function KpiTile({ label, value, sub, tone = 'text-fg', icon: Icon }) {
         )}
       </div>
       <p className={`mt-1 truncate font-display text-[1.7rem] leading-none font-extrabold tabular-nums xl:text-3xl ${tone}`}>{value}</p>
-      {sub && <p className="mt-1 truncate text-[11px] text-muted">{sub}</p>}
+      {sub && <p className="mt-1 truncate text-[0.6875rem] text-muted">{sub}</p>}
     </div>
   );
 }
@@ -69,9 +72,9 @@ export function KpiSkeleton() {
 export function Stat({ label, value, sub, tone = '' }) {
   return (
     <div className="min-w-0">
-      <p className="truncate text-[11px] font-semibold tracking-wider text-muted uppercase">{label}</p>
+      <p className="truncate text-[0.6875rem] font-semibold tracking-wider text-muted uppercase">{label}</p>
       <p className={`truncate font-display text-2xl leading-tight font-bold tabular-nums ${tone}`}>{value}</p>
-      {sub && <p className="truncate text-[11px] text-muted">{sub}</p>}
+      {sub && <p className="truncate text-[0.6875rem] text-muted">{sub}</p>}
     </div>
   );
 }
@@ -156,7 +159,7 @@ export function BarList({ rows, format, empty = 'Nothing yet.' }) {
           <div className="flex items-baseline justify-between gap-3 text-sm">
             <span className="min-w-0 truncate text-fg">
               {r.label}
-              {r.sub && <span className="ml-1.5 text-[11px] text-muted">{r.sub}</span>}
+              {r.sub && <span className="ml-1.5 text-[0.6875rem] text-muted">{r.sub}</span>}
             </span>
             <span className="shrink-0 font-semibold tabular-nums">{format(r.value)}</span>
           </div>
@@ -173,7 +176,7 @@ export function BarList({ rows, format, empty = 'Nothing yet.' }) {
 export function AlertsList({ alerts }) {
   if (!alerts?.length) {
     return (
-      <p className="flex items-start gap-2 border-l-2 border-up bg-up/10 px-3 py-2 text-[13px] text-fg">
+      <p className="flex items-start gap-2 border-l-2 border-up bg-up/10 px-3 py-2 text-[0.8125rem] text-fg">
         <CheckCircle2 size={16} className="mt-0.5 shrink-0 text-up" /> Every check passed: the books balance, escrow matches the matches, and
         cash covers withdrawals.
       </p>
@@ -190,7 +193,7 @@ export function AlertsList({ alerts }) {
           <li
             key={a.code}
             role={critical ? 'alert' : undefined}
-            className={`flex items-start gap-2.5 border-l-2 px-3 py-2 text-[13px] ${
+            className={`flex items-start gap-2.5 border-l-2 px-3 py-2 text-[0.8125rem] ${
               critical ? 'border-brand bg-brand/10' : 'border-warn bg-warn/10'
             }`}
           >

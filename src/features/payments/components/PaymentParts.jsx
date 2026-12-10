@@ -13,7 +13,7 @@ const TONE = {
   muted: 'border-line bg-surface-2 text-muted'
 };
 
-const badgeCls = 'inline-flex items-center border px-2 py-0.5 font-display text-[11px] font-bold tracking-widest whitespace-nowrap uppercase';
+const badgeCls = 'inline-flex items-center border px-2 py-0.5 font-display text-[0.6875rem] font-bold tracking-widest whitespace-nowrap uppercase';
 
 /** Our deposit status. */
 export function PaymentStatusBadge({ status }) {
@@ -27,12 +27,12 @@ export function LinkStatusBadge({ status }) {
   return <span className={`${badgeCls} ${TONE[s.tone]}`}>{s.label}</span>;
 }
 
-export function CopyText({ value, label, mono = true }) {
+export function CopyText({ value, label, mono = true, wrap = false }) {
   const [done, setDone] = useState(false);
   if (!value) return <span className="text-muted">—</span>;
   return (
-    <span className="inline-flex min-w-0 items-center gap-1.5">
-      <span className={`min-w-0 truncate ${mono ? 'font-mono' : ''}`} title={value}>
+    <span className="inline-flex max-w-full min-w-0 items-center gap-1.5">
+      <span className={`min-w-0 ${wrap ? 'break-all' : 'truncate'} ${mono ? 'font-mono' : ''}`} title={value}>
         {value}
       </span>
       <button
@@ -78,11 +78,11 @@ export function GatewayView({ linkId }) {
         </button>
       </div>
       {error ? (
-        <p className="px-3 py-3 text-[13px] text-brand">
+        <p className="px-3 py-3 text-[0.8125rem] text-brand">
           {error.status === 404 ? 'Razorpay has no link with this id.' : (error.message ?? 'Razorpay didn’t answer. Try again.')}
         </p>
       ) : !link ? (
-        <p className="flex items-center gap-2 px-3 py-3 text-[13px] text-muted">
+        <p className="flex items-center gap-2 px-3 py-3 text-[0.8125rem] text-muted">
           <Loader2 size={14} className="animate-spin" /> Asking Razorpay…
         </p>
       ) : (
@@ -106,7 +106,7 @@ function GatewayBody({ link }) {
   ].filter(Boolean);
 
   return (
-    <div className="space-y-2 px-3 py-2.5 text-[13px]">
+    <div className="space-y-2 px-3 py-2.5 text-[0.8125rem]">
       <div className="flex items-center justify-between gap-2">
         <LinkStatusBadge status={link.status} />
         {url && (

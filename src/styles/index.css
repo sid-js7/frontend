@@ -331,3 +331,24 @@ html.motion [data-reveal].in {
     scroll-behavior: auto !important;
   }
 }
+
+/*
+ * Admin panel on large screens: everything is sized in rem, so a bigger root
+ * font scales text, controls, spacing and the one-screen layouts together
+ * (their calc(100dvh - 7rem) stays exact because the top bar is in rem too).
+ */
+@media (min-width: 1536px) {
+  html.admin-ui {
+    font-size: 17px;
+  }
+}
+@media (min-width: 1800px) {
+  html.admin-ui {
+    font-size: 18px;
+  }
+}
+@media (min-width: 2400px) {
+  html.admin-ui {
+    font-size: 20px;
+  }
+}

@@ -15,7 +15,7 @@ const PAGE_SIZE = 25;
 const isActive = (r) => r.status === 'paid';
 const paidOf = (r) => r.totalAmount || (r.cashAmount ?? 0) + (r.bonusAmount ?? 0);
 
-const badge = 'border px-1.5 py-px font-display text-[11px] font-bold tracking-widest uppercase';
+const badge = 'border px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest uppercase';
 const toolBtn =
   'inline-flex h-8 shrink-0 items-center gap-1.5 border border-line px-2.5 font-display text-xs font-bold tracking-wide uppercase transition-colors hover:border-brand hover:text-brand disabled:pointer-events-none disabled:opacity-40';
 
@@ -251,7 +251,7 @@ function TeamItem({ r, leftoverMode, selectable, selected, onToggle, canCancel, 
           ))}
         </ul>
 
-        <p className="mt-1.5 text-[11px] break-all text-muted">
+        <p className="mt-1.5 text-[0.6875rem] break-all text-muted">
           TG <span className="font-mono">{r.telegramId}</span> · <span className="font-mono">{r.id}</span> · joined {formatShort(r.createdAt)}
           {r.refundAt && ` · ${paid > 0 ? 'refunded' : 'cancelled'} ${formatShort(r.refundAt)}`}
         </p>
@@ -264,7 +264,7 @@ function TeamItem({ r, leftoverMode, selectable, selected, onToggle, canCancel, 
 
       <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
         <p className="font-semibold tabular-nums">{paid ? formatINR(paid) : 'Free'}</p>
-        {r.bonusAmount > 0 && <p className="-mt-1 text-[11px] text-muted">{formatINR(r.bonusAmount)} bonus</p>}
+        {r.bonusAmount > 0 && <p className="-mt-1 text-[0.6875rem] text-muted">{formatINR(r.bonusAmount)} bonus</p>}
         {canCancel && (
           <button type="button" onClick={onCancel} className={toolBtn}>
             <UserX size={13} />

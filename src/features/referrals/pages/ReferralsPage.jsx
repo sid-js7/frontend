@@ -2,6 +2,8 @@ import { ArrowRight, Clock, Gift, Loader2, RefreshCw, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 
+import MobileBack from '@/features/admin/components/MobileBack';
+import { useScrollTopOnPick } from '@/features/admin/hooks/useScrollTopOnPick';
 import ButtonGroup from '@/features/admin/components/ButtonGroup';
 import Flash from '@/features/admin/components/Flash';
 import Pagination from '@/features/admin/components/Pagination';
@@ -47,6 +49,7 @@ export default function ReferralsPage() {
   const to = DATE.test(get('to')) ? get('to') : '';
   const page = Math.max(1, Number.parseInt(get('page'), 10) || 1);
   const selected = isObjectId(get('id')) ? get('id') : null;
+  useScrollTopOnPick(selected);
 
   const [flash, setFlash] = useState(null);
   // One clock per visit is enough for "3d left" labels.
@@ -100,7 +103,7 @@ export default function ReferralsPage() {
         <Panel
           title="Referrals"
           icon={Gift}
-          className="max-h-[38rem] min-h-0 lg:col-span-7 lg:max-h-none"
+          className={`min-h-0 lg:col-span-7 ${selected ? 'max-lg:hidden' : ''}`}
           bodyClassName="flex min-h-0 flex-col"
           right={
             <span className="inline-flex items-center gap-2 text-xs text-muted tabular-nums">
@@ -114,7 +117,7 @@ export default function ReferralsPage() {
         >
           {/* Filters */}
           <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-surface-2/40 px-4 py-2.5">
-            <span className="flex items-center gap-1 text-xs text-muted">
+            <span className="flex flex-wrap items-center gap-1 text-xs text-muted">
               <label htmlFor="ref-from">Joined</label>
               <input
                 id="ref-from"
@@ -184,12 +187,13 @@ export default function ReferralsPage() {
           )}
         </Panel>
 
+        {selected && <MobileBack onClick={() => update({ id: '' }, { keepPage: true })} label="All referrals" />}
         {/* Detail */}
         <ReferralDetail
           key={selected ?? 'none'}
           referralId={selected}
           onFlash={setFlash}
-          className="max-h-[44rem] min-h-80 lg:col-span-5 lg:max-h-none lg:min-h-0"
+          className={`min-h-80 lg:col-span-5 lg:min-h-0 ${selected ? '' : 'max-lg:hidden'}`}
         />
       </div>
     </div>
@@ -214,7 +218,7 @@ function ReferralRow({ r, now, on, onClick }) {
             <ArrowRight size={13} className="shrink-0 text-muted" />
             <span className="truncate">{playerName(r.referee) ?? 'Player'}</span>
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-muted">
             <span className="font-mono">{r.referralCode}</span>
             <span className="tabular-nums">joined {formatShort(r.createdAt)}</span>
             {due && (

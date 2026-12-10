@@ -14,3 +14,14 @@ export { gsap, ScrollTrigger, useGSAP };
 /** True when the user asked the OS to minimise motion. */
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * Phones, tablets and touch screens (below Tailwind `lg`, or a coarse pointer).
+ * They get a still, lighter version of heavy effects: no endless loops,
+ * no scroll-scrubbed parallax. Matches the `lg:` breakpoint used in markup.
+ */
+export const LITE_MOTION_QUERY = '(max-width: 1023.98px), (pointer: coarse)';
+
+/** True when heavy, continuous motion should be skipped (lite device or reduced motion). */
+export const prefersLiteMotion = () =>
+  typeof window !== 'undefined' && (prefersReducedMotion() || window.matchMedia(LITE_MOTION_QUERY).matches);

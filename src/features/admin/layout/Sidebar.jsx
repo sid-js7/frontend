@@ -75,7 +75,7 @@ export default function Sidebar({ mobileOpen, onClose }) {
   return (
     <>
       {/* Desktop */}
-      <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col border-r border-line bg-surface lg:flex">
+      <aside className="sticky top-0 hidden h-screen w-56 shrink-0 flex-col border-r border-line bg-surface lg:flex xl:w-64">
         <div className="flex h-16 shrink-0 items-center border-b border-line px-5">
           <Logo to="/admin" />
         </div>

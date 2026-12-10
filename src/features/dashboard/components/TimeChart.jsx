@@ -108,7 +108,7 @@ export default function TimeChart({
                 strokeWidth={t === 0 ? 1.25 : 1}
                 strokeDasharray={t === 0 ? undefined : '2 4'}
               />
-              <text x={m.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted text-[10px] tabular-nums">
+              <text x={m.left - 8} y={y(t)} dy="0.32em" textAnchor="end" className="fill-muted text-[0.625rem] tabular-nums">
                 {formatAxis(t)}
               </text>
             </g>
@@ -122,7 +122,7 @@ export default function TimeChart({
                 x={x(i)}
                 y={h - 6}
                 textAnchor={kind === 'bar' ? 'middle' : i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
-                className="fill-muted text-[10px]"
+                className="fill-muted text-[0.625rem]"
               >
                 {l}
               </text>

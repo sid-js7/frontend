@@ -88,7 +88,7 @@ export default function LedgerCheck({ onOpenWallet }) {
       {error && <span className="text-xs text-brand">{error.message ?? 'Could not queue the check.'}</span>}
 
       {open && report && (
-        <div className="hud absolute top-11 right-0 z-30 w-80 border border-line bg-surface p-4 text-[13px] shadow-ink">
+        <div className="hud absolute top-11 right-0 z-30 w-80 border border-line bg-surface p-4 text-[0.8125rem] shadow-ink">
           <dl className="space-y-1">
             <Line label="Finished" value={formatShort(report.finishedAt)} />
             <Line label="Wallets checked" value={report.walletsChecked} />

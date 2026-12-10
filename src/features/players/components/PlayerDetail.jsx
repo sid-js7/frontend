@@ -85,7 +85,7 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} className="py-8" />
       ) : p ? (
-        <div className="divide-y divide-line text-[13px]">
+        <div className="divide-y divide-line text-[0.8125rem]">
           {/* Identity */}
           <div className="space-y-3 p-4">
             <div className="flex items-start gap-3">
@@ -146,7 +146,7 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
                       {p.isVerified ? (
                         <BadgeCheck size={13} className="shrink-0 text-up" aria-label="Verified" />
                       ) : (
-                        <span className="shrink-0 text-[11px] text-warn">unverified</span>
+                        <span className="shrink-0 text-[0.6875rem] text-warn">unverified</span>
                       )}
                     </span>
                   ) : (
@@ -178,7 +178,7 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
                       to={`/admin/wallets?wallet=${w._id}`}
                       className="group border border-line bg-bg px-3 py-2 transition-colors hover:border-brand"
                     >
-                      <span className="flex items-center justify-between text-[11px] text-muted">
+                      <span className="flex items-center justify-between text-[0.6875rem] text-muted">
                         {walletName(w)}
                         {w.status && w.status !== 'active' && <span className="text-warn uppercase">{w.status}</span>}
                       </span>
@@ -208,9 +208,9 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
                   <li key={`${g.game}:${g.id}`} className="flex items-center justify-between gap-2 border border-line bg-bg px-3 py-1.5">
                     <span className="min-w-0">
                       <span className="block truncate font-semibold">{g.name}</span>
-                      <span className="block font-mono text-[11px] text-muted">{g.id}</span>
+                      <span className="block font-mono text-[0.6875rem] text-muted">{g.id}</span>
                     </span>
-                    <span className="shrink-0 bg-surface-2 px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-muted uppercase">
+                    <span className="shrink-0 bg-surface-2 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-muted uppercase">
                       {GAME_LABEL[g.game] ?? g.game}
                     </span>
                   </li>
@@ -265,7 +265,7 @@ function ReferralSummary({ player: p }) {
         ].map(([label, n]) => (
           <div key={label} className="border border-line bg-bg px-1 py-1.5">
             <span className="block font-display text-lg leading-none font-bold tabular-nums">{n ?? 0}</span>
-            <span className="text-[10px] tracking-wide text-muted uppercase">{label}</span>
+            <span className="text-[0.625rem] tracking-wide text-muted uppercase">{label}</span>
           </div>
         ))}
       </div>
@@ -324,9 +324,9 @@ function Activity({ playerId }) {
               <span className="absolute top-1.5 -left-[1.3rem] h-2 w-2 rotate-45 bg-line" />
               <p className="flex flex-wrap items-baseline justify-between gap-x-3">
                 <span className={`font-semibold ${ACTION_TONE[a.action] ?? ''}`}>{ACTION_LABEL[a.action] ?? a.action}</span>
-                <span className="text-[11px] text-muted tabular-nums">{formatShort(a.createdAt)}</span>
+                <span className="text-[0.6875rem] text-muted tabular-nums">{formatShort(a.createdAt)}</span>
               </p>
-              <p className="text-[11px] text-muted">
+              <p className="text-[0.6875rem] text-muted">
                 by {ACTOR_LABEL[a.actor?.type] ?? a.actor?.type ?? 'unknown'}
                 {a.context?.source && ` · via ${a.context.source}`}
               </p>

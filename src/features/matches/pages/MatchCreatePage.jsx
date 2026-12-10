@@ -17,9 +17,9 @@ export default function MatchCreatePage() {
     document.title = `New match — ${SITE.name} Admin`;
   }, []);
 
-  const onSubmit = async (form) => {
+  const onSubmit = async (form, image) => {
     try {
-      const match = await createMatch(toMatchPayload(form)).unwrap();
+      const match = await createMatch({ data: toMatchPayload(form), image }).unwrap();
       navigate(`/admin/matches/${match._id}`, {
         replace: true,
         state: { flash: 'Match created. Players can now register in the bot.' }

@@ -78,7 +78,7 @@ export default function PaymentDetail({ paymentId, onFlash, onOpenTransaction, c
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} className="py-8" />
       ) : p ? (
-        <div className="space-y-4 text-[13px]">
+        <div className="space-y-4 text-[0.8125rem]">
           {/* Amount + status */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">

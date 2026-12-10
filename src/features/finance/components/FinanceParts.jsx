@@ -5,11 +5,11 @@ import { money } from '@/features/wallets/utils/wallet.util';
 /** Posted / Voided, with an icon (never colour alone). */
 export function EntryStatus({ status }) {
   return status === 'voided' ? (
-    <span className="inline-flex items-center gap-1 border border-line bg-surface-2 px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-muted uppercase">
+    <span className="inline-flex items-center gap-1 border border-line bg-surface-2 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-muted uppercase">
       <CircleSlash size={11} /> Voided
     </span>
   ) : (
-    <span className="inline-flex items-center gap-1 border border-up/40 bg-up/10 px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-up uppercase">
+    <span className="inline-flex items-center gap-1 border border-up/40 bg-up/10 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-up uppercase">
       <CheckCircle2 size={11} /> Posted
     </span>
   );

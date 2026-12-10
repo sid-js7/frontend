@@ -8,16 +8,26 @@ import { FEATURES, RESULT_FLOW } from '../data/landing.data';
 
 const BANNED = ['Hacks & mods', 'Teaming', 'Account sharing', 'Unapproved emulators'];
 
-function Card({ icon: Icon, title, text, className = '', children, index }) {
+/**
+ * `inline`: on the narrowest phones (< 400px, where the grid is one column)
+ * the icon sits beside the text, so small cards stay short.
+ */
+function Card({ icon: Icon, title, text, className = '', children, index, inline = false }) {
   return (
     <div data-reveal style={{ '--d': `${(index % 3) * 0.08}s` }} className={className}>
-      <article className="group relative flex h-full flex-col overflow-hidden border border-line bg-surface p-4 transition-[border-color,box-shadow] duration-300 hover:border-brand/50 hover:shadow-[var(--glow)] sm:p-7">
+      <article
+        className={`group relative flex h-full overflow-hidden border border-line bg-surface p-4 transition-[border-color,box-shadow] duration-300 hover:border-brand/50 hover:shadow-[var(--glow)] sm:p-7 ${
+          inline ? 'flex-row items-start gap-3.5 min-[400px]:flex-col min-[400px]:gap-0' : 'flex-col'
+        }`}
+      >
         <span aria-hidden="true" className="absolute top-0 left-0 h-0.5 w-0 bg-brand transition-[width] duration-500 group-hover:w-full" />
         <span className="grid h-10 w-10 shrink-0 -skew-x-6 place-items-center bg-brand/10 text-brand transition-colors duration-300 group-hover:bg-brand group-hover:text-white sm:h-11 sm:w-11">
           <Icon size={21} />
         </span>
-        <h3 className="mt-4 text-xl leading-none text-fg sm:mt-5 sm:text-3xl">{title}</h3>
-        <p className="mt-2 text-xs leading-relaxed text-muted sm:text-sm">{text}</p>
+        <div className={`min-w-0 ${inline ? 'min-[400px]:mt-4 sm:mt-5' : 'mt-4 sm:mt-5'}`}>
+          <h3 className="text-xl leading-none text-fg sm:text-3xl">{title}</h3>
+          <p className={`mt-2 leading-relaxed text-muted sm:text-sm ${inline ? 'text-sm min-[400px]:text-xs' : 'text-xs'}`}>{text}</p>
+        </div>
         {children}
       </article>
     </div>
@@ -81,12 +91,19 @@ export default function Features() {
           subtitle="Every result checked, every rupee tracked, every lobby played by the rules."
         />
 
-        <div className="mt-8 grid grid-cols-2 gap-3 sm:mt-12 sm:gap-4 lg:grid-cols-3">
-          <Card {...verified} index={0} className="col-span-2 lg:row-span-2">
+        {/* One column on the narrowest phones (< 400px), two from there, three on desktop. */}
+        <div className="mt-8 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:mt-12 sm:gap-4 lg:grid-cols-3">
+          <Card {...verified} index={0} className="min-[400px]:col-span-2 lg:row-span-2">
             <ResultFlow />
           </Card>
           {rest.map((f, i) => (
-            <Card key={f.title} {...f} index={i + 1} className={i === rest.length - 1 ? 'col-span-2 lg:col-span-1' : ''} />
+            <Card
+              key={f.title}
+              {...f}
+              inline
+              index={i + 1}
+              className={i === rest.length - 1 ? 'min-[400px]:col-span-2 lg:col-span-1' : ''}
+            />
           ))}
         </div>
       </div>

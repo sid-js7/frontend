@@ -104,7 +104,7 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
       ) : error ? (
         <ErrorState error={error} onRetry={refetch} className="py-8" />
       ) : w ? (
-        <div className="space-y-4 text-[13px]">
+        <div className="space-y-4 text-[0.8125rem]">
           {/* Amount + status */}
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
@@ -121,9 +121,9 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
 
           {/* Pay to */}
           <div className="border border-line bg-bg px-3 py-2.5">
-            <p className="text-[11px] tracking-wide text-muted uppercase">Pay to UPI</p>
+            <p className="text-[0.6875rem] tracking-wide text-muted uppercase">Pay to UPI</p>
             <p className="mt-0.5 font-display text-xl font-bold break-all">
-              <CopyText value={w.upi} label="UPI id" />
+              <CopyText value={w.upi} label="UPI id" wrap />
             </p>
             {w.upiChangedSinceRequest && (
               <p className="mt-1.5 flex items-start gap-1.5 text-xs text-warn">
@@ -163,9 +163,9 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate font-semibold">{playerName(user) ?? user.name ?? 'Player'}</span>
-                  {user.isBanned && <span className="shrink-0 text-[10px] font-bold text-brand uppercase">banned</span>}
+                  {user.isBanned && <span className="shrink-0 text-[0.625rem] font-bold text-brand uppercase">banned</span>}
                 </span>
-                <span className="block truncate text-[11px] text-muted">
+                <span className="block truncate text-[0.6875rem] text-muted">
                   {[playerHandle(user), `TG ${user.telegramId}`].filter(Boolean).join(' · ')}
                 </span>
               </span>

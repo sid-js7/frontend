@@ -32,7 +32,7 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
         {/* Rank */}
         {canEdit ? (
           <div className="w-16 shrink-0">
-            <label htmlFor={`rank-${team._id}`} className="block font-display text-[11px] font-bold tracking-widest text-muted uppercase">
+            <label htmlFor={`rank-${team._id}`} className="block font-display text-[0.6875rem] font-bold tracking-widest text-muted uppercase">
               Rank
             </label>
             <input
@@ -58,12 +58,12 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-display text-xl leading-none font-bold tracking-wide break-words uppercase">{teamLabel(team)}</p>
             {locked && (
-              <span className="inline-flex items-center gap-1 border border-up/40 bg-up/10 px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-up uppercase">
+              <span className="inline-flex items-center gap-1 border border-up/40 bg-up/10 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-up uppercase">
                 <BadgeCheck size={12} /> Paid out
               </span>
             )}
             {team.isDisqualified && (
-              <span className="border border-brand/40 bg-brand/10 px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-brand uppercase">
+              <span className="border border-brand/40 bg-brand/10 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-brand uppercase">
                 Disqualified
               </span>
             )}
@@ -74,7 +74,7 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
               <li key={p.id} className="flex min-w-0 items-center gap-2 border border-line bg-bg pl-2.5">
                 <span className="min-w-0 flex-1 py-1.5 leading-tight">
                   <span className="block truncate text-sm font-semibold">{p.name}</span>
-                  <span className="block truncate font-mono text-[11px] text-muted">{p.id}</span>
+                  <span className="block truncate font-mono text-[0.6875rem] text-muted">{p.id}</span>
                 </span>
                 {canEdit ? (
                   <span className="flex shrink-0 items-center border-l border-line">
@@ -106,13 +106,13 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
         <div className="flex w-full items-end justify-between gap-4 sm:w-auto sm:flex-col sm:items-end sm:justify-start">
           <div className="flex gap-5 sm:text-right">
             <div>
-              <p className="font-display text-[11px] font-bold tracking-widest text-muted uppercase">Kills</p>
+              <p className="font-display text-[0.6875rem] font-bold tracking-widest text-muted uppercase">Kills</p>
               <p className="font-display text-2xl leading-none font-bold tabular-nums">{eff.totalKills}</p>
             </div>
             <div>
-              <p className="font-display text-[11px] font-bold tracking-widest text-muted uppercase">Wins</p>
+              <p className="font-display text-[0.6875rem] font-bold tracking-widest text-muted uppercase">Wins</p>
               <p className="font-display text-2xl leading-none font-bold text-gold tabular-nums">{formatINR(winnings.total)}</p>
-              {winnings.bonus > 0 && <p className="text-[11px] text-muted">{formatINR(winnings.bonus)} bonus</p>}
+              {winnings.bonus > 0 && <p className="text-[0.6875rem] text-muted">{formatINR(winnings.bonus)} bonus</p>}
             </div>
           </div>
           {canEdit && dirty && (

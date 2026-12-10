@@ -157,20 +157,20 @@ export default function StaffPage() {
                         {s.name || 'No name'}
                       </p>
                       {self && (
-                        <span className="bg-fg px-1.5 py-px font-display text-[11px] font-bold tracking-widest text-bg uppercase">You</span>
+                        <span className="bg-fg px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-bg uppercase">You</span>
                       )}
                     </div>
                     <p className="mt-0.5 text-sm break-all text-muted">{s.email}</p>
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 border px-1.5 py-px font-display text-[11px] font-bold tracking-widest uppercase ${
+                        className={`inline-flex items-center gap-1 border px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest uppercase ${
                           s.role === 'super_admin' ? 'border-brand/40 bg-brand/10 text-brand' : 'border-line bg-surface-2 text-fg'
                         }`}
                       >
                         {s.role === 'super_admin' && <ShieldCheck size={11} />}
                         {ROLE_LABEL[s.role] ?? s.role}
                       </span>
-                      <span className={`border px-1.5 py-px font-display text-[11px] font-bold tracking-widest uppercase ${st.cls}`}>
+                      <span className={`border px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest uppercase ${st.cls}`}>
                         {st.label}
                       </span>
                     </div>

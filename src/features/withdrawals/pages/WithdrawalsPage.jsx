@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import { useSelector } from 'react-redux';
 import { Link, useSearchParams } from 'react-router-dom';
 
+import MobileBack from '@/features/admin/components/MobileBack';
+import { useScrollTopOnPick } from '@/features/admin/hooks/useScrollTopOnPick';
 import ButtonGroup from '@/features/admin/components/ButtonGroup';
 import Flash from '@/features/admin/components/Flash';
 import Pagination from '@/features/admin/components/Pagination';
@@ -50,6 +52,7 @@ export default function WithdrawalsPage() {
   const to = DATE.test(get('to')) ? get('to') : '';
   const page = Math.max(1, Number.parseInt(get('page'), 10) || 1);
   const selected = isObjectId(get('id')) ? get('id') : null;
+  useScrollTopOnPick(selected);
 
   const [input, setInput] = useState(search);
   const [flash, setFlash] = useState(null);
@@ -135,7 +138,10 @@ export default function WithdrawalsPage() {
         </form>
       </div>
 
-      <QueueStrip onPick={(s) => update({ status: s, order: '' })} />
+      {/* On phones the queue figures give way to the open withdrawal. */}
+      <div className={`shrink-0 ${selected ? 'max-lg:hidden' : ''}`}>
+        <QueueStrip onPick={(s) => update({ status: s, order: '' })} />
+      </div>
 
       {flash && (
         <div className="shrink-0">
@@ -148,7 +154,7 @@ export default function WithdrawalsPage() {
         <Panel
           title="Requests"
           icon={ArrowUpFromLine}
-          className="max-h-[38rem] min-h-0 lg:col-span-7 lg:max-h-none"
+          className={`min-h-0 lg:col-span-7 ${selected ? 'max-lg:hidden' : ''}`}
           bodyClassName="flex min-h-0 flex-col"
           right={
             <span className="inline-flex items-center gap-2 text-xs text-muted tabular-nums">
@@ -186,7 +192,7 @@ export default function WithdrawalsPage() {
                   Claimed by me
                 </label>
               )}
-              <span className="flex items-center gap-1 text-xs text-muted">
+              <span className="flex flex-wrap items-center gap-1 text-xs text-muted">
                 <label htmlFor="wd-from">Requested</label>
                 <input id="wd-from" type="date" value={from} max={to || undefined} onChange={(e) => update({ from: e.target.value })} className={control} />
                 <label htmlFor="wd-to">to</label>
@@ -264,13 +270,14 @@ export default function WithdrawalsPage() {
           )}
         </Panel>
 
+        {selected && <MobileBack onClick={() => update({ id: '' }, { keepPage: true })} label="All withdrawals" />}
         {/* Detail */}
         <WithdrawalDetail
           key={selected ?? 'none'}
           withdrawalId={selected}
           now={now}
           onFlash={setFlash}
-          className="max-h-[48rem] min-h-80 lg:col-span-5 lg:max-h-none lg:min-h-0"
+          className={`min-h-80 lg:col-span-5 lg:min-h-0 ${selected ? '' : 'max-lg:hidden'}`}
         />
       </div>
     </div>
@@ -331,12 +338,12 @@ function QueueStrip({ onPick }) {
 function Tile({ label, value, sub, alert, icon: Icon, onClick, to }) {
   const body = (
     <>
-      <span className="flex items-center justify-between text-[11px] tracking-wide text-muted uppercase">
+      <span className="flex items-center justify-between text-[0.6875rem] tracking-wide text-muted uppercase">
         {label}
         {Icon && <Icon size={13} className={alert ? 'text-warn' : ''} />}
       </span>
       <span className="block font-display text-2xl leading-tight font-bold tabular-nums">{value}</span>
-      <span className={`block truncate text-[11px] ${alert ? 'font-semibold text-warn' : 'text-muted'}`}>{alert ?? sub}</span>
+      <span className={`block truncate text-[0.6875rem] ${alert ? 'font-semibold text-warn' : 'text-muted'}`}>{alert ?? sub}</span>
     </>
   );
   const cls = `hud block min-w-0 border bg-surface px-3 py-2 text-left transition-colors hover:border-brand ${alert ? 'border-warn/50' : 'border-line'}`;
@@ -382,15 +389,15 @@ function WithdrawalRow({ w, now, myId, showStatus, on, onClick }) {
             </span>
             {flags.length > 0 && (
               <span
-                className="inline-flex shrink-0 items-center gap-0.5 text-[11px] font-semibold text-warn"
+                className="inline-flex shrink-0 items-center gap-0.5 text-[0.6875rem] font-semibold text-warn"
                 title={flags.map((f) => RISK_FLAG[f]?.label ?? f).join(', ')}
               >
                 <ShieldAlert size={12} /> {flags.length}
               </span>
             )}
-            {user?.isBanned && <span className="shrink-0 text-[10px] font-bold text-brand uppercase">banned</span>}
+            {user?.isBanned && <span className="shrink-0 text-[0.625rem] font-bold text-brand uppercase">banned</span>}
           </span>
-          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[11px] text-muted">
+          <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[0.6875rem] text-muted">
             <span>{user?.telegramId ? `TG ${user.telegramId}` : 'Player'}</span>
             {w.status === 'processing' && claimer && <span>· {mine ? 'claimed by you' : `claimed by ${claimer}`}</span>}
             {w.status === 'paid' && w.utr && <span className="font-mono">· UTR {w.utr}</span>}

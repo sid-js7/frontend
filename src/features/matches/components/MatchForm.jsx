@@ -1,4 +1,4 @@
-import { CalendarClock, Gamepad2, Gift, Loader2, Lock, Plus, Save, Ticket } from 'lucide-react';
+import { CalendarClock, Gamepad2, Gift, ImageIcon, Loader2, Lock, Plus, Save, Ticket } from 'lucide-react';
 import { useMemo, useState } from 'react';
 
 import { Field, Segmented } from '@/features/admin/components/form';
@@ -10,6 +10,7 @@ import Button from '@/shared/components/ui/Button';
 import {
   FORMAT_LABEL,
   GAMES,
+  imageFileError,
   isTeamVsTeam,
   MAP_LABEL,
   mapsFor,
@@ -21,6 +22,7 @@ import {
 } from '../config/match.config';
 import { formatINR, toLocalInput, toPaise } from '../utils/format';
 import { normalizeMatchForm, playersFor, prizePoolOf, validateMatchForm } from '../utils/matchForm';
+import ImagePicker from './ImagePicker';
 import RewardsEditor from './RewardsEditor';
 
 /** Server field errors ({ field, message }) → form keys. */
@@ -35,9 +37,12 @@ const SERVER_FIELD = { reward: 'rewards' };
  */
 export default function MatchForm({ initial, mode = 'create', locked = false, onSubmit, isSaving, serverError, onEdit }) {
   const [form, setForm] = useState(initial);
+  const [image, setImage] = useState(null);
   const [submitted, setSubmitted] = useState(false);
   const [minLocal] = useState(() => toLocalInput(new Date()));
   const isEdit = mode === 'edit';
+  // A new match needs its banner; edits change it from the match page.
+  const imageError = !isEdit && (submitted || image) ? imageFileError(image) : null;
 
   const checkClose = !isEdit || form.registrationClose !== initial.registrationClose;
   const errors = useMemo(() => (submitted ? validateMatchForm(form, { checkClose }) : {}), [form, submitted, checkClose]);
@@ -70,11 +75,11 @@ export default function MatchForm({ initial, mode = 'create', locked = false, on
     e.preventDefault();
     setSubmitted(true);
     const found = validateMatchForm(form, { checkClose });
-    if (Object.keys(found).length) {
+    if (Object.keys(found).length || (!isEdit && imageFileError(image))) {
       requestAnimationFrame(() => document.querySelector('[aria-invalid="true"], [role="alert"]')?.scrollIntoView({ block: 'center' }));
       return;
     }
-    await onSubmit(form);
+    await onSubmit(form, image);
   };
 
   const lockHint = locked ? 'Locked — teams have already registered.' : undefined;
@@ -254,7 +259,22 @@ export default function MatchForm({ initial, mode = 'create', locked = false, on
         </div>
 
         {/* Summary: sticky beside the form on desktop, after it on mobile. */}
-        <aside className="min-w-0 lg:sticky lg:top-20">
+        <aside className="min-w-0 space-y-5 lg:sticky lg:top-20">
+          {!isEdit && (
+            <Panel title="Banner" icon={ImageIcon} bodyClassName="p-4">
+              <ImagePicker
+                id="image"
+                file={image}
+                onChange={(f) => {
+                  onEdit?.();
+                  setImage(f);
+                }}
+                error={imageError ?? serverFields.image}
+                hint="Shown with the match in the bot. Landscape works best (16:9)."
+                disabled={isSaving}
+              />
+            </Panel>
+          )}
           <Panel title="Summary" icon={Ticket}>
             <dl className="space-y-3 text-sm">
               <Row label="Lobby" value={`${slots} ${form.teamFormat === 'solo' ? 'players' : 'teams'}`} />

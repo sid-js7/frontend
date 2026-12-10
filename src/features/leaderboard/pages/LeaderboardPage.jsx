@@ -18,6 +18,7 @@ import Panel from '@/features/admin/components/Panel';
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
 import { isObjectId, useGetMatchQuery } from '@/features/matches/api/matchesApi';
 import { CompleteDialog } from '@/features/matches/components/MatchDialogs';
+import { LeaderboardImageCard } from '@/features/matches/components/MatchImages';
 import StatusBadge from '@/features/matches/components/StatusBadge';
 import { formatINR, matchSummary } from '@/features/matches/utils/format';
 import Button from '@/shared/components/ui/Button';
@@ -47,7 +48,7 @@ const STAGE = {
   },
   processing: {
     tone: 'info',
-    text: 'Enter each team’s final rank and kills and save. Then pay the winners — a paid team’s result is locked. Complete the match once every winner is paid.'
+    text: 'Upload the final standings screenshot, enter each team’s rank and kills and save, then pay the winners (a paid team’s result is locked). Complete the match once every winner is paid.'
   },
   completed: { tone: 'done', text: 'This match is completed. Every winner was paid and the leaderboard is read-only.' },
   cancelled: { tone: 'warn', text: 'This match was cancelled and every team was refunded. There is no leaderboard to enter.' }
@@ -238,6 +239,8 @@ export default function LeaderboardPage() {
           <span className="text-fg/85">{stage.text}</span>
         </p>
 
+        <LeaderboardImageCard match={match} onFlash={setFlash} className="mt-5" />
+
         {showBoard && teams.length > 0 && (
           <dl className="mt-5 grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
             <Tile label="Teams on board">
@@ -390,7 +393,7 @@ export default function LeaderboardPage() {
 function Tile({ label, warn = false, children }) {
   return (
     <div className="min-w-0 bg-surface px-4 py-3">
-      <dt className={`text-[11px] font-medium tracking-wide uppercase ${warn ? 'text-brand' : 'text-muted'}`}>{label}</dt>
+      <dt className={`text-[0.6875rem] font-medium tracking-wide uppercase ${warn ? 'text-brand' : 'text-muted'}`}>{label}</dt>
       <dd className="mt-0.5 font-display text-2xl leading-none font-bold tabular-nums">{children}</dd>
     </div>
   );

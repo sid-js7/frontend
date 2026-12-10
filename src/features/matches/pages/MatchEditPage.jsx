@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
+import Flash from '@/features/admin/components/Flash';
 import FormAlert from '@/features/auth/components/FormAlert';
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
 
 import { isObjectId, useGetMatchQuery, useUpdateMatchMutation } from '../api/matchesApi';
+import { MatchImageCard } from '../components/MatchImages';
 import MatchForm from '../components/MatchForm';
 import { formFromMatch, toUpdatePayload } from '../utils/matchForm';
 
@@ -54,14 +56,16 @@ export default function MatchEditPage() {
     );
   }
 
-  // Keyed by id + last update so a fresh server copy resets the form.
-  return <EditForm key={`${match._id}:${match.updatedAt}`} match={match} back={back} />;
+  // Keyed by id only: replacing the banner updates the match, and that
+  // must not wipe edits not saved yet. The form starts from the first copy.
+  return <EditForm key={match._id} match={match} back={back} />;
 }
 
 function EditForm({ match, back }) {
   const navigate = useNavigate();
   const [initial] = useState(() => formFromMatch(match));
   const [notice, setNotice] = useState(null);
+  const [flash, setFlash] = useState(null);
   const [updateMatch, { isLoading, error, reset }] = useUpdateMatchMutation();
 
   const onSubmit = async (form) => {
@@ -87,6 +91,17 @@ function EditForm({ match, back }) {
         </p>
         <h1 className="text-4xl leading-[0.9] break-words sm:text-5xl">{match.title}</h1>
       </div>
+      <Flash flash={flash} onDismiss={() => setFlash(null)} />
+      <section className="hud grid gap-4 border border-line bg-surface p-4 sm:grid-cols-[16rem_minmax(0,1fr)] sm:items-center">
+        <MatchImageCard match={match} onFlash={setFlash} className="aspect-[16/9]" />
+        <div className="text-sm">
+          <p className="font-display text-base font-bold tracking-wide uppercase">Banner</p>
+          <p className="mt-1 text-muted">
+            Shown with the match in the bot. Replacing it saves straight away, separately from the form below. It can change
+            while the match is open or live.
+          </p>
+        </div>
+      </section>
       {notice && (
         <FormAlert tone="info" title="No changes">
           {notice}

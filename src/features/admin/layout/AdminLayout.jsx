@@ -17,7 +17,13 @@ export default function AdminLayout() {
     meta.name = 'robots';
     meta.content = 'noindex, nofollow';
     document.head.appendChild(meta);
-    return () => meta.remove();
+    // Scales the whole panel up on large screens (see .admin-ui in index.css);
+    // the public site keeps its own sizing.
+    document.documentElement.classList.add('admin-ui');
+    return () => {
+      meta.remove();
+      document.documentElement.classList.remove('admin-ui');
+    };
   }, []);
 
   useEffect(() => {
@@ -29,7 +35,7 @@ export default function AdminLayout() {
       <Sidebar mobileOpen={mobileOpen} onClose={() => setMobileOpen(false)} />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar onMenu={() => setMobileOpen(true)} />
-        <main className="mx-auto w-full max-w-7xl flex-1 p-3 sm:p-5 lg:p-6">
+        <main className="mx-auto w-full max-w-[120rem] flex-1 p-3 sm:p-5 lg:p-6">
           <Suspense fallback={<PageLoader />}>
             <Outlet />
           </Suspense>
