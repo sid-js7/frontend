@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1200" preserveAspectRatio="xMidYMin slice">
+  <!-- GraxArena original artwork: "Last circle" (canyon showdown at dusk). No game logos or assets. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#16040e"/>
+      <stop offset=".28" stop-color="#4a0a2a"/>
+      <stop offset=".48" stop-color="#b3174f"/>
+      <stop offset=".6" stop-color="#ff3d6e"/>
+      <stop offset=".7" stop-color="#ffa24a"/>
+    </linearGradient>
+    <radialGradient id="sunGlow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd08a" stop-opacity=".95"/>
+      <stop offset=".4" stop-color="#ff7a5a" stop-opacity=".45"/>
+      <stop offset="1" stop-color="#ff2d6f" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="flame" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ffcf6a"/>
+      <stop offset=".45" stop-color="#ff6a3d"/>
+      <stop offset="1" stop-color="#ff2d6f" stop-opacity=".2"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="1200" fill="url(#sky)"/>
+
+  <!-- setting sun -->
+  <circle cx="330" cy="690" r="380" fill="url(#sunGlow)"/>
+  <circle cx="330" cy="700" r="150" fill="#ffd690" opacity=".88"/>
+  <g fill="#ff3d6e" opacity=".55">
+    <rect x="180" y="640" width="300" height="8"/>
+    <rect x="180" y="668" width="300" height="10"/>
+    <rect x="180" y="698" width="300" height="12"/>
+  </g>
+
+  <!-- shrinking safe-zone ring -->
+  <circle cx="480" cy="980" r="640" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="3" stroke-dasharray="18 14"/>
+  <circle cx="480" cy="980" r="652" fill="none" stroke="#ff9fc0" stroke-opacity=".22" stroke-width="18"/>
+  <circle cx="560" cy="900" r="330" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2"/>
+
+  <!-- far mesas -->
+  <path d="M0 720 L60 720 L80 660 L210 660 L232 720 L520 720 L540 690 L640 690 L668 720 L960 720 L960 1200 L0 1200 Z" fill="#9c1a49" opacity=".8"/>
+  <!-- mid mesas -->
+  <path d="M0 790 L120 790 L150 700 L300 700 L330 790 L600 790 L626 740 L700 740 L724 790 L960 790 L960 1200 L0 1200 Z" fill="#640e33"/>
+
+  <!-- signal flare / blaze, left -->
+  <g transform="translate(150 820)">
+    <path d="M0 0 C-40 -60 10 -120 -16 -200 C20 -160 44 -120 30 -70 C50 -100 46 -140 40 -170 C80 -110 70 -40 40 0 Z" fill="url(#flame)"/>
+  </g>
+
+  <!-- cliff on the right with the player on top -->
+  <path d="M560 1200 L560 470 C590 410 640 390 700 370 L860 370 C900 370 930 398 960 410 L960 1200 Z" fill="#2e0718"/>
+  <path d="M700 370 L860 370 C900 370 930 398 960 410 L960 440 C920 420 890 406 850 404 L700 406 Z" fill="#4a0b28"/>
+
+  <g fill="#16040e" transform="translate(760 190)">
+    <!-- standing figure with rifle and backpack, facing left -->
+    <circle cx="0" cy="14" r="16"/>
+    <path d="M-14 4 C-10 -8 12 -8 16 6 L14 10 L-16 10 Z"/>
+    <path d="M-20 32 L18 32 L22 104 L-22 104 Z"/>
+    <rect x="16" y="36" width="20" height="50" rx="6"/>
+    <path d="M-20 40 L-64 66 L-60 74 L-16 54 Z"/>
+    <path d="M-94 58 L-30 76 L-28 82 L-96 66 Z"/>
+    <path d="M-48 66 L-52 84 L-44 86 L-40 70 Z"/>
+    <path d="M-20 100 L-30 180 L-16 180 L-2 104 Z"/>
+    <path d="M20 100 L30 180 L16 180 L2 104 Z"/>
+    <path d="M-34 178 L-12 178 L-12 184 L-38 184 Z"/>
+    <path d="M12 178 L34 178 L38 184 L12 184 Z"/>
+  </g>
+
+  <!-- embers -->
+  <g fill="#ffcf6a">
+    <circle cx="120" cy="540" r="4" opacity=".9"/>
+    <circle cx="200" cy="470" r="3" opacity=".7"/>
+    <circle cx="90" cy="420" r="2.5" opacity=".6"/>
+    <circle cx="260" cy="380" r="3" opacity=".5"/>
+    <circle cx="420" cy="300" r="2" opacity=".5"/>
+    <circle cx="520" cy="420" r="3.5" opacity=".7"/>
+    <circle cx="640" cy="260" r="2" opacity=".45"/>
+    <circle cx="880" cy="300" r="3" opacity=".55"/>
+    <circle cx="350" cy="520" r="2.5" opacity=".6"/>
+    <circle cx="180" cy="300" r="2" opacity=".4"/>
+  </g>
+
+  <!-- foreground -->
+  <path d="M0 880 C140 856 280 870 420 862 C500 858 540 866 560 870 L560 1200 L0 1200 Z" fill="#240514"/>
+  <path d="M0 980 C200 958 400 976 600 966 C760 958 880 972 960 964 L960 1200 L0 1200 Z" fill="#12030a"/>
+</svg>

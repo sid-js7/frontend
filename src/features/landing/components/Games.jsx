@@ -1,5 +1,5 @@
 import { ArrowUpRight, Map, Plus } from 'lucide-react';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 
 import SectionHeading from '@/shared/components/ui/SectionHeading';
 import { GAMES, SITE } from '@/shared/config/site.config';
@@ -10,19 +10,36 @@ import GameArt from './GameArt';
 
 function GameCard({ game, index }) {
   const look = GAME_LOOK[game.id] ?? GAME_LOOK.default;
+  // Falls back to the gradient + line art if the image is missing or fails.
+  const [imageOk, setImageOk] = useState(Boolean(look.image));
   return (
     <div data-reveal style={{ '--d': `${index * 0.1}s` }} className="w-[84%] shrink-0 snap-center sm:w-[62%] md:w-auto">
       <article
         className="cut-lg group relative flex h-full min-h-[21rem] flex-col overflow-hidden text-white transition-[translate,filter] duration-300 hover:-translate-y-1.5 hover:brightness-110 sm:min-h-[24rem]"
         style={{ background: `linear-gradient(150deg, ${look.from} 0%, ${look.to} 75%, #0b0b10 100%)` }}
       >
-        <div aria-hidden="true" className="stripes absolute inset-0 opacity-60" />
-        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
+        {imageOk && (
+          <img
+            src={look.image}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+            width="960"
+            height="1200"
+            onError={() => setImageOk(false)}
+            className="absolute inset-0 h-full w-full object-cover object-top transition-[scale] duration-700 group-hover:scale-105"
+          />
+        )}
+        <div aria-hidden="true" className={`stripes absolute inset-0 ${imageOk ? 'opacity-25' : 'opacity-60'}`} />
+        <div aria-hidden="true" className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 bg-white/15 group-hover:animate-sheen" />
-        <GameArt
-          id={game.id}
-          className="absolute -top-4 -right-6 w-[62%] max-w-64 text-white/20 transition-[scale,rotate] duration-700 group-hover:scale-110 group-hover:-rotate-6"
-        />
+        {!imageOk && (
+          <GameArt
+            id={game.id}
+            className="absolute -top-4 -right-6 w-[62%] max-w-64 text-white/20 transition-[scale,rotate] duration-700 group-hover:scale-110 group-hover:-rotate-6"
+          />
+        )}
 
         <div className="relative flex items-center justify-between p-5 sm:p-6">
           <span className="inline-flex items-center gap-1.5 bg-black/35 px-2.5 py-1 font-display text-xs font-bold tracking-widest uppercase backdrop-blur">

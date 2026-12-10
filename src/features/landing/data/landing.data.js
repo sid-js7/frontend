@@ -35,10 +35,13 @@ export const TICKER = [
   'Vikendi'
 ];
 
-/** Card colours per game (hero + Games section). Unknown games use `default`. */
+/**
+ * Card colours per game (hero + Games section). Unknown games use `default`.
+ * `image`: original card artwork in public/games (960 × 1200, subject in the top 40%).
+ */
 export const GAME_LOOK = {
-  bgmi: { from: '#ff4d2e', to: '#7a0a17', tag: 'Battle royale' },
-  free_fire: { from: '#ff2d6f', to: '#5b0a2c', tag: 'Battle royale · Clash Squad' },
+  bgmi: { from: '#ff4d2e', to: '#7a0a17', tag: 'Battle royale', image: '/games/bgmi.svg' },
+  free_fire: { from: '#ff2d6f', to: '#5b0a2c', tag: 'Battle royale · Clash Squad', image: '/games/free-fire.svg' },
   default: { from: '#ff2d4b', to: '#5b0a17', tag: 'Esports' }
 };
 

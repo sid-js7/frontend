@@ -1,0 +1,115 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 1200" preserveAspectRatio="xMidYMin slice">
+  <!-- GraxArena original artwork: "Drop zone" (battle royale airdrop at sunset). No game logos or assets. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e040b"/>
+      <stop offset=".3" stop-color="#5e0d1c"/>
+      <stop offset=".52" stop-color="#c3302a"/>
+      <stop offset=".62" stop-color="#ff7a3d"/>
+      <stop offset=".7" stop-color="#ffb76a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".5" cy=".5" r=".5">
+      <stop offset="0" stop-color="#ffd9a0" stop-opacity=".95"/>
+      <stop offset=".35" stop-color="#ff9a52" stop-opacity=".55"/>
+      <stop offset="1" stop-color="#ff5a2e" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="trail" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".45"/>
+    </linearGradient>
+    <linearGradient id="smoke" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#ff3b30" stop-opacity=".9"/>
+      <stop offset="1" stop-color="#ff7a5a" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="960" height="1200" fill="url(#sky)"/>
+
+  <!-- sun -->
+  <circle cx="640" cy="640" r="360" fill="url(#glow)"/>
+  <circle cx="640" cy="650" r="118" fill="#ffe0aa" opacity=".9"/>
+
+  <!-- high clouds -->
+  <g fill="#ffb07a" opacity=".18">
+    <ellipse cx="220" cy="470" rx="240" ry="18"/>
+    <ellipse cx="760" cy="420" rx="260" ry="14"/>
+    <ellipse cx="520" cy="540" rx="300" ry="12"/>
+  </g>
+
+  <!-- cargo plane + contrail -->
+  <path d="M-20 132 L250 104 L250 114 L-20 150 Z" fill="url(#trail)"/>
+  <g transform="translate(250 78) rotate(-6) scale(.85)" fill="#1a0308">
+    <path d="M0 30 C10 20 60 18 150 22 C170 23 182 30 186 36 C182 42 170 46 150 46 C60 48 10 44 0 38 Z"/>
+    <path d="M70 30 L40 -18 L62 -18 L118 30 Z"/>
+    <path d="M78 42 L52 86 L72 86 L120 42 Z"/>
+    <path d="M150 26 L176 -2 L188 -2 L178 30 Z"/>
+    <rect x="44" y="-22" width="22" height="8" rx="3"/>
+    <rect x="52" y="84" width="22" height="8" rx="3"/>
+  </g>
+
+  <!-- distant parachutes -->
+  <g fill="#2a0610" stroke="#2a0610" stroke-width="2">
+    <g transform="translate(250 330) scale(.36)">
+      <path d="M-110 0 C-110 -70 -55 -105 0 -105 C55 -105 110 -70 110 0 Q82 -18 55 0 Q27 -18 0 0 Q-27 -18 -55 0 Q-82 -18 -110 0 Z"/>
+      <path d="M-110 0 L-6 120 M-55 0 L-4 120 M0 0 L0 120 M55 0 L4 120 M110 0 L6 120" fill="none" stroke-width="5"/>
+      <rect x="-14" y="118" width="28" height="44" rx="10"/>
+    </g>
+    <g transform="translate(830 250) scale(.28)">
+      <path d="M-110 0 C-110 -70 -55 -105 0 -105 C55 -105 110 -70 110 0 Q82 -18 55 0 Q27 -18 0 0 Q-27 -18 -55 0 Q-82 -18 -110 0 Z"/>
+      <path d="M-110 0 L-6 120 M-55 0 L-4 120 M0 0 L0 120 M55 0 L4 120 M110 0 L6 120" fill="none" stroke-width="6"/>
+      <rect x="-14" y="118" width="28" height="44" rx="10"/>
+    </g>
+    <g transform="translate(380 230) scale(.22)">
+      <path d="M-110 0 C-110 -70 -55 -105 0 -105 C55 -105 110 -70 110 0 Q82 -18 55 0 Q27 -18 0 0 Q-27 -18 -55 0 Q-82 -18 -110 0 Z"/>
+      <path d="M-110 0 L-6 120 M-55 0 L-4 120 M0 0 L0 120 M55 0 L4 120 M110 0 L6 120" fill="none" stroke-width="7"/>
+      <rect x="-14" y="118" width="28" height="44" rx="10"/>
+    </g>
+  </g>
+
+  <!-- hero parachute -->
+  <g transform="translate(600 300)">
+    <path d="M-150 0 C-150 -96 -76 -142 0 -142 C76 -142 150 -96 150 0 Q112 -24 75 0 Q37 -24 0 0 Q-37 -24 -75 0 Q-112 -24 -150 0 Z" fill="#ff3d2e"/>
+    <path d="M-75 0 Q-37 -24 0 0 L0 -142 C-40 -142 -70 -118 -75 0 Z" fill="#fff" opacity=".85"/>
+    <path d="M75 0 Q112 -24 150 0 C150 -60 128 -100 100 -122 C90 -80 82 -40 75 0 Z" fill="#fff" opacity=".85"/>
+    <path d="M-150 0 C-150 -96 -76 -142 0 -142 C76 -142 150 -96 150 0" fill="none" stroke="#1e040b" stroke-opacity=".35" stroke-width="4"/>
+    <g stroke="#1e040b" stroke-width="2.5" fill="none" opacity=".9">
+      <path d="M-150 0 L-10 168 M-75 0 L-6 168 M0 0 L0 168 M75 0 L6 168 M150 0 L10 168"/>
+    </g>
+    <!-- player -->
+    <g fill="#1e040b">
+      <circle cx="0" cy="180" r="13"/>
+      <path d="M-16 194 L16 194 L20 240 L-20 240 Z"/>
+      <path d="M-20 200 L-38 226 L-32 230 L-14 210 Z"/>
+      <path d="M20 200 L38 226 L32 230 L14 210 Z"/>
+      <path d="M-14 238 L-20 286 L-10 286 L-2 242 Z"/>
+      <path d="M14 238 L20 286 L10 286 L2 242 Z"/>
+      <rect x="-24" y="198" width="12" height="30" rx="4"/>
+    </g>
+  </g>
+
+  <!-- far ridge -->
+  <path d="M0 700 L80 676 L170 690 L260 650 L360 676 L460 640 L560 672 L660 646 L760 670 L860 640 L960 664 L960 1200 L0 1200 Z" fill="#7c1a22" opacity=".85"/>
+  <!-- mid hills with a town -->
+  <path d="M0 760 C120 720 220 744 320 730 C440 712 520 748 640 734 C760 720 860 744 960 728 L960 1200 L0 1200 Z" fill="#4d0d16"/>
+  <g fill="#3a0911">
+    <rect x="150" y="712" width="34" height="30"/><path d="M146 714 L167 696 L188 714 Z"/>
+    <rect x="198" y="720" width="26" height="22"/><path d="M194 722 L211 708 L228 722 Z"/>
+    <rect x="402" y="708" width="46" height="34"/><path d="M398 710 L425 688 L452 710 Z"/>
+    <rect x="460" y="718" width="24" height="24"/>
+    <rect x="610" y="700" width="14" height="44"/><rect x="604" y="694" width="26" height="10"/>
+  </g>
+
+  <!-- red flare smoke + supply crate -->
+  <g>
+    <path d="M770 812 C752 760 790 720 770 670 C752 626 790 590 770 540 C800 588 812 626 796 672 C784 716 812 760 790 812 Z" fill="url(#smoke)"/>
+    <circle cx="780" cy="812" r="7" fill="#ffd0a0"/>
+    <g transform="translate(806 786)">
+      <rect width="56" height="40" fill="#2a0610"/>
+      <path d="M0 14 H56 M28 0 V40" stroke="#ff7a3d" stroke-opacity=".6" stroke-width="3"/>
+    </g>
+  </g>
+
+  <!-- foreground -->
+  <path d="M0 850 C160 820 300 846 460 830 C640 812 780 846 960 826 L960 1200 L0 1200 Z" fill="#26060c"/>
+  <path d="M0 960 C200 930 380 960 560 946 C740 932 860 956 960 944 L960 1200 L0 1200 Z" fill="#14030a"/>
+</svg>
