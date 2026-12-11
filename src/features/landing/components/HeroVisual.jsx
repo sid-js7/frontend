@@ -16,6 +16,8 @@ import { gsap, prefersLiteMotion, prefersReducedMotion, ScrollTrigger, useGSAP }
  */
 
 const ZONE_START = { cx: 200, cy: 200, r: 190 };
+// Phones close the zone in two steps; this is the halfway circle.
+const ZONE_MID = { cx: 218, cy: 193, r: 120 };
 const ZONE_END = { cx: 236, cy: 186, r: 64 };
 
 // Rival squads. Anything outside the final zone is "eliminated" each loop.
@@ -23,7 +25,10 @@ const RIVALS = [
   [96, 130], [150, 250], [118, 205], [300, 140], [268, 270],
   [205, 300], [320, 220], [180, 120], [255, 160], [222, 214]
 ];
-const outsideZone = ([x, y]) => Math.hypot(x - ZONE_END.cx, y - ZONE_END.cy) > ZONE_END.r - 6;
+const outside = (zone) => ([x, y]) => Math.hypot(x - zone.cx, y - zone.cy) > zone.r - 6;
+const outsideZone = outside(ZONE_END);
+// Which step of the phone loop knocks each rival out: "mid", "end" or none.
+const stageOf = (p) => (outside(ZONE_MID)(p) ? 'mid' : outsideZone(p) ? 'end' : 'in');
 
 const ISLAND =
   'M70 170C60 120 110 80 160 88c40-28 100-18 130 12 50 10 65 60 45 100 15 50-15 100-65 110-30 35-90 30-120 5-50 5-90-35-75-75-25-25-20-50-5-70z';
@@ -50,7 +55,7 @@ const STEPS = ['Join a lobby in the bot', 'Room ID sent to you', 'Paid for rank 
 function useCycle(length, ms) {
   const [i, setI] = useState(0);
   useEffect(() => {
-    if (length < 2 || prefersLiteMotion()) return undefined;
+    if (length < 2 || prefersReducedMotion()) return undefined;
     const t = setInterval(() => setI((n) => (n + 1) % length), ms);
     return () => clearInterval(t);
   }, [length, ms]);
@@ -65,33 +70,55 @@ export default function HeroVisual() {
     () => {
       const q = gsap.utils.selector(root);
 
-      // Phones, tablets, touch screens and reduced motion: a still map, zone half closed.
-      // The endless loops below repaint the whole SVG (and its mask) every frame,
-      // which is what made the page stutter on phones.
-      if (prefersLiteMotion()) {
-        gsap.set('[data-zone]', { attr: { cx: 218, cy: 193, r: 120 } });
-        if (!prefersReducedMotion()) {
-          gsap.from(q('[data-hv="frame"]'), { autoAlpha: 0, y: 16, duration: 0.6, ease: 'power2.out', delay: 0.15, clearProps: 'all' });
-        }
+      // Reduced motion: a still map, zone half closed.
+      if (prefersReducedMotion()) {
+        gsap.set(q('[data-zone]'), { attr: ZONE_MID });
         return undefined;
       }
+      // Phones, tablets and touch screens get the same scene, made cheaper:
+      // the masked, hatched danger area is the costly layer (it redraws the
+      // whole map), so there it moves in steps instead of every frame.
+      const lite = prefersLiteMotion();
 
       // Intro: the map screen pops in.
       const intro = gsap.timeline();
-      intro.from(q('[data-hv="frame"]'), { scale: 0.92, autoAlpha: 0, duration: 1, ease: 'power4.out' }, 0.15);
+      intro.from(q('[data-hv="frame"]'), { scale: lite ? 0.96 : 0.92, autoAlpha: 0, duration: lite ? 0.7 : 1, ease: 'power4.out' }, 0.15);
+      // Rival squads blip onto the map, then your squad lands.
+      intro.from(q('[data-rival]'), { scale: 0, autoAlpha: 0, transformOrigin: '50% 50%', duration: 0.3, stagger: 0.05, ease: 'back.out(3)' }, 0.5);
+      intro.from(q('[data-hv="squad"]'), { scale: 0, transformOrigin: '50% 50%', duration: 0.55, ease: 'back.out(2.5)' }, 0.85);
       // Safety net: never leave the map hidden if the tab is throttled mid-intro.
       const safety = setTimeout(() => intro.progress(1), 2500);
 
       // Zone loop: close in on the squad, rivals outside drop out, then reset.
       const out = q('[data-rival="out"]');
-      const zone = gsap.timeline({ repeat: -1, repeatDelay: 0.6, delay: 0.8 });
-      zone
-        .fromTo('[data-zone]', { attr: ZONE_START }, { attr: ZONE_END, duration: 6, ease: 'power1.inOut' })
-        .to(out, { scale: 0, autoAlpha: 0, transformOrigin: '50% 50%', duration: 0.35, stagger: 0.55, ease: 'back.in(2)' }, 0.9)
-        .to(q('[data-hv="danger"]'), { autoAlpha: 0, duration: 0.6 }, '+=1.4')
-        .set(out, { scale: 1, autoAlpha: 1 })
-        .set('[data-zone]', { attr: ZONE_START })
-        .to(q('[data-hv="danger"]'), { autoAlpha: 1, duration: 0.6 });
+      const danger = q('[data-hv="danger"]');
+      const zone = gsap.timeline({ repeat: -1, repeatDelay: 0.6, delay: 1.4 });
+      const knockOut = { scale: 0, autoAlpha: 0, transformOrigin: '50% 50%', duration: 0.3, stagger: 0.14, ease: 'back.in(2)' };
+      if (lite) {
+        // The ring glides (cheap: one stroked circle); the hatched area snaps
+        // to it once per step. Two steps, like a real zone.
+        const ring = q('[data-zone="ring"]');
+        const hole = q('[data-zone="hole"]');
+        zone
+          .to(ring, { attr: ZONE_MID, duration: 1.3, ease: 'power2.inOut' }, 0.6)
+          .set(hole, { attr: ZONE_MID })
+          .to(q('[data-stage="mid"]'), knockOut)
+          .to(ring, { attr: ZONE_END, duration: 1.3, ease: 'power2.inOut' }, '+=1.1')
+          .set(hole, { attr: ZONE_END })
+          .to(q('[data-stage="end"]'), knockOut)
+          .to(danger, { autoAlpha: 0, duration: 0.5 }, '+=1.6')
+          .set(out, { scale: 1, autoAlpha: 1 })
+          .set([...ring, ...hole], { attr: ZONE_START })
+          .to(danger, { autoAlpha: 1, duration: 0.5 });
+      } else {
+        zone
+          .fromTo(q('[data-zone]'), { attr: ZONE_START }, { attr: ZONE_END, duration: 6, ease: 'power1.inOut' })
+          .to(out, { ...knockOut, duration: 0.35, stagger: 0.55 }, 0.9)
+          .to(danger, { autoAlpha: 0, duration: 0.6 }, '+=1.4')
+          .set(out, { scale: 1, autoAlpha: 1 })
+          .set(q('[data-zone]'), { attr: ZONE_START })
+          .to(danger, { autoAlpha: 1, duration: 0.6 });
+      }
 
       // Drop plane crosses the map.
       const plane = gsap.fromTo(q('[data-hv="plane"]'), { x: -30, y: 34 }, { x: 430, y: 348, duration: 9, ease: 'none', repeat: -1 });
@@ -156,7 +183,7 @@ export default function HeroVisual() {
                   </pattern>
                   <mask id="hv-zone-hole">
                     <rect width="400" height="400" fill="#fff" />
-                    <circle data-zone cx={ZONE_START.cx} cy={ZONE_START.cy} r={ZONE_START.r} fill="#000" />
+                    <circle data-zone="hole" cx={ZONE_START.cx} cy={ZONE_START.cy} r={ZONE_START.r} fill="#000" />
                   </mask>
                   <radialGradient id="hv-sea" cx=".5" cy=".45" r=".7">
                     <stop offset="0" stopColor="var(--surface-2)" />
@@ -219,13 +246,13 @@ export default function HeroVisual() {
                 <g data-hv="danger">
                   <rect width="400" height="400" fill="var(--brand)" fillOpacity=".08" mask="url(#hv-zone-hole)" />
                   <rect width="400" height="400" fill="url(#hv-hatch)" mask="url(#hv-zone-hole)" />
-                  <circle data-zone cx={ZONE_START.cx} cy={ZONE_START.cy} r={ZONE_START.r} fill="none" stroke="var(--brand)" strokeWidth="2.5" />
+                  <circle data-zone="ring" cx={ZONE_START.cx} cy={ZONE_START.cy} r={ZONE_START.r} fill="none" stroke="var(--brand)" strokeWidth="2.5" />
                 </g>
                 <circle cx={ZONE_END.cx} cy={ZONE_END.cy} r={ZONE_END.r} fill="none" stroke="var(--fg)" strokeOpacity=".75" strokeWidth="1.5" strokeDasharray="5 5" />
 
                 {/* rival squads */}
                 {RIVALS.map(([x, y]) => (
-                  <g key={`${x}-${y}`} data-rival={outsideZone([x, y]) ? 'out' : 'in'}>
+                  <g key={`${x}-${y}`} data-rival={outsideZone([x, y]) ? 'out' : 'in'} data-stage={stageOf([x, y])}>
                     <circle cx={x} cy={y} r="5" fill="var(--fg)" fillOpacity=".85" />
                     <circle cx={x} cy={y} r="9" fill="none" stroke="var(--fg)" strokeOpacity=".3" />
                   </g>
@@ -239,7 +266,9 @@ export default function HeroVisual() {
                     fill="url(#hv-sweep)"
                   />
                   <circle data-hv="ping" cx={ZONE_END.cx} cy={ZONE_END.cy} r="12" fill="none" stroke="var(--brand)" strokeWidth="2" />
-                  <BrandMark x={ZONE_END.cx - 19} y={ZONE_END.cy - 21} width="38" height="38" spark={false} />
+                  <g data-hv="squad">
+                    <BrandMark x={ZONE_END.cx - 19} y={ZONE_END.cy - 21} width="38" height="38" spark={false} />
+                  </g>
                 </g>
               </svg>
 

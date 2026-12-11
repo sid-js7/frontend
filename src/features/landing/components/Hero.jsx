@@ -61,7 +61,7 @@ export default function Hero() {
   useGSAP(
     () => {
       if (prefersReducedMotion()) return undefined;
-      // Phones/tablets: text intro only. The big background layers stay still.
+      // Phones/tablets: the full intro, but no scroll-scrubbed parallax afterwards.
       const lite = prefersLiteMotion();
 
       // Short intro (~1.3s). Content is plain HTML underneath, so it is readable even if JS is slow.
@@ -71,13 +71,10 @@ export default function Hero() {
         .fromTo('[data-h="fill"]', { clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0% 0 0)', duration: 0.9, ease: 'power2.inOut' }, 0.45)
         .from('[data-h="spark"]', { scale: 0, rotation: -120, duration: 0.6, ease: 'back.out(3)' }, 0.9)
         .from('[data-h="fade"]', { y: 16, autoAlpha: 0, duration: 0.5, stagger: 0.07 }, 0.4);
-      if (!lite) {
-        tl.from('[data-h="floor"]', { autoAlpha: 0, duration: 1.2, ease: 'power1.out' }, 0).from(
-          '[data-h="word"]',
-          { yPercent: 30, autoAlpha: 0, duration: 1.4, ease: 'power4.out' },
-          0.1
-        );
-      }
+      // One-off fades: cheap on phones too (opacity / transform only).
+      tl.from('[data-h="floor"]', { autoAlpha: 0, duration: 1.2, ease: 'power1.out' }, 0)
+        .from('[data-h="word"]', { yPercent: 30, autoAlpha: 0, duration: 1.4, ease: 'power4.out' }, 0.1)
+        .from('[data-h="beam"]', { autoAlpha: 0, duration: 1, ease: 'power1.out' }, 0.2);
 
       // Count stats up from 0 (final value is already in the markup).
       gsap.utils.toArray('[data-count]').forEach((el) => {
@@ -107,8 +104,13 @@ export default function Hero() {
       <section ref={root} className="relative isolate overflow-hidden">
         {/* ---- Stage ---- */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
-          {/* phones/tablets: one still gradient instead of two swaying, blurred beams */}
+          {/* phones/tablets: a soft glow plus one swaying spotlight without blur
+              (blur is the costly part; rotating a gradient is composited on the GPU) */}
           <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_25%_0%,color-mix(in_oklab,var(--brand)_26%,transparent),transparent_70%)] lg:hidden" />
+          <div
+            data-h="beam"
+            className="absolute -top-[6%] left-[-10%] h-[85%] w-[130%] origin-top animate-beam bg-gradient-to-b from-brand/30 via-brand/8 to-transparent opacity-80 will-change-transform [--beam-from:-10deg] [--beam-to:8deg] [clip-path:polygon(47%_0,53%_0,78%_100%,22%_100%)] lg:hidden"
+          />
           {/* spotlights */}
           <div
             className="absolute -top-[8%] left-[8%] hidden h-[115%] w-[34rem] origin-top animate-beam bg-gradient-to-b from-brand/35 via-brand/10 to-transparent blur-2xl [--beam-from:-14deg] [--beam-to:6deg] [clip-path:polygon(46%_0,54%_0,100%_100%,0_100%)] lg:block"
