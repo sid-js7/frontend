@@ -19,7 +19,7 @@ import { REJECT_REASON_MAX, REJECT_REASON_MIN, SETTLE_TONE } from '../config/ref
 import ReferralStatus from './ReferralStatus';
 
 const STATUS_TEXT = {
-  pending: 'Waiting for the invited player’s first deposit. It is paid, expired or rejected automatically; you can also settle it now.',
+  pending: 'Waiting for the invited player to deposit ₹50 or more. It is paid, expired or rejected automatically; you can also settle it now.',
   paid: 'The invited player deposited in time; the reward went to the inviter’s bonus wallet.',
   expired: 'No deposit before the deadline, so no reward.',
   rejected: 'No reward will be paid.'

@@ -16,7 +16,7 @@ const Spinner = () => <Loader2 size={18} className="animate-spin" />;
 /** Extra line for refusals the backend tags with a reason. */
 const HINT = {
   DUPLICATE_UTR: 'Each bank transfer can settle only one withdrawal. Check you copied the reference of this transfer.',
-  PLATFORM_CASH_LOW: 'Record the money added to the business account as owner capital, then try again.',
+  PLATFORM_CASH_LOW: 'Deposits stay in gateway cash until Razorpay settles them to the bank. Wait for the next settlement (check Settlements), or record money you added to the business account as owner capital, then try again.',
   PLAYER_BANNED: 'Reject it, or unban the player first.'
 };
 const hintOf = (error) => error?.details?.map((d) => HINT[d?.reason]).find(Boolean);
@@ -25,8 +25,15 @@ function Amount({ w }) {
   return (
     <div className="flex items-baseline justify-between gap-3 border border-line bg-bg px-3 py-2">
       <span className="font-display text-3xl leading-none font-extrabold tabular-nums">{money(w.amount)}</span>
-      <span className="min-w-0 truncate font-mono text-sm" title={w.upi}>
-        {w.upi}
+      <span className="min-w-0 text-right">
+        <span className="block truncate font-mono text-sm" title={w.upi}>
+          {w.upi}
+        </span>
+        {w.upiName && (
+          <span className="block truncate text-xs text-muted" title={w.upiName}>
+            {w.upiName}
+          </span>
+        )}
       </span>
     </div>
   );
@@ -34,7 +41,8 @@ function Amount({ w }) {
 
 /**
  * POST /app/withdrawal/:id/paid — after the money is sent. The amount
- * leaves payout hold for platform cash and the player gets the UTR on
+ * leaves payout hold, paid from the cash set aside at claim (platform cash
+ * for one claimed before set-asides existed), and the player gets the UTR on
  * Telegram. Cannot be undone.
  */
 export function MarkPaidDialog({ withdrawal: w, onClose, onDone }) {

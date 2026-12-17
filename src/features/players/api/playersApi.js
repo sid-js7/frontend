@@ -17,7 +17,9 @@ const unwrapPage = (res) => ({
 /** The backend's query schemas are strict: send only set filters. */
 const compact = (obj) => Object.fromEntries(Object.entries(obj).filter(([, v]) => v !== undefined && v !== null && v !== ''));
 
-const api = baseApi.enhanceEndpoints({ addTagTypes: ['Player', 'PlayerActivity', 'Dashboard'] });
+const api = baseApi.enhanceEndpoints({
+  addTagTypes: ['Player', 'PlayerActivity', 'Dashboard', 'Wallet', 'Match', 'Registration', 'Withdrawal']
+});
 
 /** A ban changes the player, their list row, their activity log and the dashboard counts. */
 const banTags = (_r, _e, { id }) => [
@@ -26,11 +28,19 @@ const banTags = (_r, _e, { id }) => [
   { type: 'PlayerActivity', id },
   'Dashboard'
 ];
+/**
+ * A ban also freezes money: open-match entries are refunded (wallets,
+ * matches, registrations) and unclaimed withdrawals returned.
+ */
+const freezeTags = (res, e, arg) => [
+  ...banTags(res, e, arg),
+  ...(res?.freeze ? ['Wallet', 'Match', 'Registration', 'Withdrawal'] : [])
+];
 
 /**
  * Admin player endpoints (backend: routes/v1/app/user.route.js). Players
  * are Telegram accounts; admins can look them up, read their history and
- * ban or unban them. Nothing here moves money.
+ * ban or unban them. Banning freezes their money (see banPlayer).
  */
 export const playersApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -65,11 +75,17 @@ export const playersApi = api.injectEndpoints({
       providesTags: (_r, _e, { id }) => [{ type: 'PlayerActivity', id }]
     }),
 
-    /** Every bot request is refused from now on; the player is told on Telegram. */
+    /**
+     * Every bot request is refused from now on; the player is told on
+     * Telegram. In the same step their teams in open matches are refunded and
+     * their unclaimed withdrawals returned to their cash wallet.
+     * → player + freeze: { refundedEntries: { count, amount }, returnedWithdrawals: { count, amount },
+     *   claimedWithdrawals } (amounts in paise; claimed withdrawals stay with the admin who claimed them)
+     */
     banPlayer: build.mutation({
       query: ({ id, reason }) => ({ url: `/app/user/${idPath(id)}/ban`, method: 'POST', body: { reason } }),
       transformResponse: unwrap,
-      invalidatesTags: banTags
+      invalidatesTags: freezeTags
     }),
 
     unbanPlayer: build.mutation({

@@ -1,5 +1,5 @@
 import { lazy } from 'react';
-import { createBrowserRouter, Navigate } from 'react-router-dom';
+import { createBrowserRouter } from 'react-router-dom';
 
 import AdminLayout from '@/features/admin/layout/AdminLayout';
 import { GuestOnly, RequireAuth, RequireRole } from '@/features/auth/components/guards';
@@ -36,6 +36,7 @@ const PlayersPage = lazy(() => import('@/features/players/pages/PlayersPage'));
 const ReferralsPage = lazy(() => import('@/features/referrals/pages/ReferralsPage'));
 const WithdrawalsPage = lazy(() => import('@/features/withdrawals/pages/WithdrawalsPage'));
 const FinancePage = lazy(() => import('@/features/finance/pages/FinancePage'));
+const SettlementsPage = lazy(() => import('@/features/settlements/pages/SettlementsPage'));
 
 const soon = (path, title) => ({ path, element: <ComingSoonPage key={path} title={title} /> });
 
@@ -97,8 +98,6 @@ export const router = createBrowserRouter([
                   { path: ':matchId', element: <LeaderboardPage /> }
                 ]
               },
-              // Payouts live on each match's leaderboard; refunds happen when a match is cancelled.
-              { path: 'settlements', element: <Navigate to="/admin/leaderboard" replace /> },
               { path: 'payments', element: <PaymentsPage /> },
               { path: 'withdrawals', element: <WithdrawalsPage /> },
               { path: 'transactions', element: <TransactionsPage /> },
@@ -111,7 +110,9 @@ export const router = createBrowserRouter([
                 children: [
                   { path: 'staff', element: <StaffPage /> },
                   // The business's own money (backend finance routes are super admin only).
-                  { path: 'finance', element: <FinancePage /> }
+                  { path: 'finance', element: <FinancePage /> },
+                  // Razorpay payouts to the bank (backend settlement routes are super admin only).
+                  { path: 'settlements', element: <SettlementsPage /> }
                 ]
               },
               soon('*', 'Page not found')

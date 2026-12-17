@@ -29,7 +29,12 @@ export const PAYMENT_STATUS = {
   cancelled: { label: 'Cancelled', tone: 'muted', text: 'The player or Razorpay cancelled the link unpaid.' },
   expired: { label: 'Expired', tone: 'muted', text: 'The link expired unpaid.' },
   failed: { label: 'Failed', tone: 'brand', text: 'No payment link could be created.' },
-  manual_review: { label: 'Manual review', tone: 'brand', text: 'Razorpay’s amounts don’t match: held until someone checks it.' }
+  manual_review: {
+    label: 'Manual review',
+    tone: 'brand',
+    text: 'Razorpay’s amounts don’t match: held until an admin credits or rejects it.'
+  },
+  rejected: { label: 'Rejected', tone: 'muted', text: 'Closed unpaid after review. It will never be credited; the player was told why.' }
 };
 
 export const STATUS_FILTERS = [
@@ -37,6 +42,7 @@ export const STATUS_FILTERS = [
   { value: 'pending', label: 'Awaiting' },
   { value: 'paid', label: 'Paid' },
   { value: 'manual_review', label: 'Review' },
+  { value: 'rejected', label: 'Rejected' },
   { value: 'expired', label: 'Expired' },
   { value: 'cancelled', label: 'Cancelled' },
   { value: 'failed', label: 'Failed' }
@@ -59,11 +65,25 @@ export const OUTCOME_TONE = {
   cancelled: 'warn',
   failed: 'warn',
   manual_review: 'warn',
+  rejected: 'ok',
   unknown_link: 'warn'
 };
 
-/** Statuses where asking Razorpay again can still change something. */
-export const SYNCABLE = ['created', 'pending', 'expired', 'cancelled', 'failed', 'manual_review'];
+/** Resolving a deposit held for review (POST /:id/review): the admin's note. */
+export const REVIEW_NOTE_MIN = 3;
+export const REVIEW_NOTE_MAX = 300;
+
+/** Why the backend refused a review decision (error details[].reason). */
+export const REVIEW_REFUSAL = {
+  GATEWAY_NOT_CONFIRMED: 'Razorpay does not confirm this payment, so nothing was credited.',
+  GATEWAY_CONFIRMED: 'Razorpay confirms this payment, so it can’t be rejected. Credit it instead.'
+};
+
+/**
+ * Statuses where a sync can still credit the deposit. Not `manual_review`
+ * (only Credit / Reject resolve it) nor `rejected` (final).
+ */
+export const SYNCABLE = ['created', 'pending', 'expired', 'cancelled', 'failed'];
 
 /** Player's display name from the populated `userId`. */
 export function playerName(user) {

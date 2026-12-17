@@ -19,14 +19,15 @@ const securityHeaders = {
  * (In dev, Vite's React Refresh needs an inline script, which a strict
  * CSP would block.)
  */
-function cspPlugin(apiOrigin, imageOrigin) {
+function cspPlugin(apiOrigin, imageOrigins) {
   const csp = [
     "default-src 'self'",
     "script-src 'self'",
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
-    // Match banners and standings screenshots are served from S3 / a CDN.
-    `img-src 'self' data: blob:${imageOrigin ? ` ${imageOrigin}` : ''}`,
+    // Match banners and standings screenshots: Cloudflare R2 (and S3 for
+    // images uploaded before the move).
+    `img-src 'self' data: blob:${imageOrigins ? ` ${imageOrigins}` : ''}`,
     `connect-src 'self'${apiOrigin ? ` ${apiOrigin}` : ''}`,
     "object-src 'none'",
     "base-uri 'self'",
@@ -47,6 +48,11 @@ function cspPlugin(apiOrigin, imageOrigin) {
   };
 }
 
+/** VITE_IMAGE_BASE_URL may list several addresses, comma-separated. */
+function imageOriginsOf(value) {
+  return [...new Set(String(value ?? '').split(/[\s,]+/).map(originOf).filter(Boolean))].join(' ');
+}
+
 function originOf(url) {
   try {
     return new URL(url).origin;
@@ -59,7 +65,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
 
   return {
-    plugins: [react(), tailwindcss(), cspPlugin(originOf(env.VITE_API_URL || env.VITE_API_BASE_URL), originOf(env.VITE_IMAGE_BASE_URL))],
+    plugins: [react(), tailwindcss(), cspPlugin(originOf(env.VITE_API_URL || env.VITE_API_BASE_URL), imageOriginsOf(env.VITE_IMAGE_BASE_URL))],
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

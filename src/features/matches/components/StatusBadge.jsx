@@ -1,4 +1,4 @@
-import { STATUS } from '../config/match.config';
+import { isVoided, STATUS } from '../config/match.config';
 
 const TONE = {
   up: 'border-up/40 bg-up/10 text-up',
@@ -7,8 +7,10 @@ const TONE = {
   muted: 'border-line bg-surface-2 text-muted'
 };
 
-export default function StatusBadge({ status, className = '' }) {
-  const s = STATUS[status] ?? { label: status ?? 'Unknown', tone: 'muted' };
+/** Pass `match` to tell a match voided after play apart from a plain cancel. */
+export default function StatusBadge({ status, match = null, className = '' }) {
+  const base = STATUS[status] ?? { label: status ?? 'Unknown', tone: 'muted' };
+  const s = match && isVoided(match) ? { ...base, label: 'Voided' } : base;
   return (
     <span
       className={`inline-flex items-center gap-1.5 border px-2 py-0.5 font-display text-xs font-bold tracking-widest whitespace-nowrap uppercase ${TONE[s.tone]} ${className}`}

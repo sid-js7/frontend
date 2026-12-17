@@ -2,9 +2,9 @@ import { ImageOff } from 'lucide-react';
 import { useState } from 'react';
 
 /**
- * An uploaded match image. If the storage server refuses it (for example an
- * S3 bucket that doesn't allow public reads answers 403 AccessDenied), says
- * so instead of showing a broken picture.
+ * An uploaded match image (Cloudflare R2, or S3 for older ones). If the
+ * storage server refuses it (for example a bucket without public reads answers
+ * 403), says so instead of showing a broken picture.
  */
 export default function StoredImage({ src, alt = '', className = '', fallbackClassName = 'h-full w-full', compact = false }) {
   // Remembers which address failed, so a new image is tried again.

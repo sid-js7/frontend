@@ -231,7 +231,7 @@ function MatchRow({ m, now }) {
               {matchSummary(m)} · <span className="font-mono">{m.matchId}</span>
             </span>
             <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1 xl:hidden">
-              <StatusBadge status={m.status} />
+              <StatusBadge status={m.status} match={m} />
               {step && step.tone !== 'muted' && <StepChip step={step} />}
             </span>
           </span>
@@ -260,7 +260,7 @@ function MatchRow({ m, now }) {
 
         {/* Status + next step (desktop) */}
         <span className="hidden min-w-0 flex-col items-start gap-1 xl:flex">
-          <StatusBadge status={m.status} />
+          <StatusBadge status={m.status} match={m} />
           {step && step.tone !== 'muted' && <StepChip step={step} />}
         </span>
         <ChevronRight size={18} className="hidden text-muted group-hover:text-brand xl:block" />

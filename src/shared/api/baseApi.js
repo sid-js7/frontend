@@ -80,6 +80,15 @@ const baseQuery = async (args, api, extra) => {
 
   if (result.error) {
     const error = normalizeError(result.error);
+    // The backend limits admin requests per address (300 a minute) and says
+    // when to try again.
+    if (error.status === 429) {
+      const wait = Number.parseInt(result.meta?.response?.headers?.get('Retry-After') ?? '', 10);
+      error.retryAfter = Number.isFinite(wait) && wait > 0 ? wait : null;
+      error.message = error.retryAfter
+        ? `Too many requests from this network. Try again in ${error.retryAfter} second${error.retryAfter === 1 ? '' : 's'}.`
+        : 'Too many requests from this network. Wait a moment and try again.';
+    }
     if (error.status === 403 && error.details.some((d) => d?.reason === 'PASSWORD_CHANGE_REQUIRED')) {
       api.dispatch(passwordChangeRequired());
     }

@@ -155,6 +155,7 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
                 }
               />
               <Fact label="UPI" value={p.profile?.upi ? <CopyText value={p.profile.upi} label="UPI id" /> : '—'} />
+              {p.profile?.upi && <Fact label="Name on UPI" value={p.profile.upiName ?? <span className="text-warn">not given</span>} />}
               <Fact label="Player id" value={<CopyText value={p._id} label="player id" />} />
             </dl>
           </div>
@@ -180,7 +181,6 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
                     >
                       <span className="flex items-center justify-between text-[0.6875rem] text-muted">
                         {walletName(w)}
-                        {w.status && w.status !== 'active' && <span className="text-warn uppercase">{w.status}</span>}
                       </span>
                       <span className="block font-display text-xl font-bold tabular-nums group-hover:text-brand">{money(w.balance)}</span>
                     </Link>

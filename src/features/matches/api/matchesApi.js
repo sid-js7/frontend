@@ -41,7 +41,11 @@ const moneyTags = (id) => [...matchTags(id), { type: 'Registration', id }, 'Dash
  * register.route.js). Lifecycle:
  *
  *   open ─start→ live ─processing→ processing ─complete→ completed ─transfer-balance→ (escrow empty)
- *   open | live ─cancel→ cancelled (every active team refunded in the same step)
+ *   open ─cancel→ cancelled (every active team refunded in the same step)
+ *   live | processing ─cancel (reason required)→ cancelled, "voided", until any
+ *     team is paid: every team is refunded, except (from processing) teams
+ *     disqualified on the leaderboard, which forfeit their fee; refunded
+ *     teams' leaderboard results become void
  */
 export const matchesApi = api.injectEndpoints({
   endpoints: (build) => ({
@@ -147,8 +151,10 @@ export const matchesApi = api.injectEndpoints({
     }),
 
     /**
-     * Cancels the match and every active team in the same step.
-     * → { match, cancelledRegistrations, refundedRegistrations, refundedAmount, prizeFundingReturned, notificationsSent }
+     * Cancels the match and every active team in the same step; on a
+     * processing match it voids it (reason required).
+     * → { match, cancelledFrom, cancelledRegistrations, refundedRegistrations, refundedAmount,
+     *     forfeitedRegistrations, forfeitedAmount, prizeFundingReturned, notificationsSent }
      */
     cancelMatch: build.mutation({
       query: ({ id, reason }) => ({
@@ -157,7 +163,8 @@ export const matchesApi = api.injectEndpoints({
         body: reason ? { reason } : {}
       }),
       transformResponse: unwrap,
-      invalidatesTags: (_r, _e, { id }) => moneyTags(id)
+      // Voiding from processing also marks the refunded teams' leaderboard results void.
+      invalidatesTags: (_r, _e, { id }) => [...moneyTags(id), { type: 'Leaderboard', id }]
     }),
 
     /**
@@ -185,7 +192,7 @@ export const matchesApi = api.injectEndpoints({
       transformResponse: unwrap
     }),
 
-    /** GET /app/register — teams of a match. `status`: 'paid' (active) | 'refund'. */
+    /** GET /app/register — teams of a match. `status`: 'paid' (active) | 'refund' | 'forfeited'. */
     listRegistrations: build.query({
       query: ({ matchId, page = 1, limit = 25, status, telegramId }) => ({
         url: '/app/register',

@@ -1,4 +1,4 @@
-import { ArrowRightLeft, Ban, CheckCheck, Hourglass, KeyRound, Loader2, Play, Send, Trash2, UserX } from 'lucide-react';
+import { ArrowRightLeft, Ban, CheckCheck, Hourglass, KeyRound, Loader2, OctagonX, Play, Send, Trash2, UserX } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
@@ -70,6 +70,9 @@ export function StartMatchDialog({ match, open, onClose, onDone }) {
   const errs = { roomId: check(roomId, 'custom room ID'), roomPassword: check(roomPassword, 'room password') };
   const show = (k) => (touched ? errs[k] : null);
   const free = !match.entryFee;
+  // Matches set up before the prize cover rule may hold less than they promise: the backend refuses to start them.
+  const held = match.wallet?.balance ?? 0;
+  const uncovered = !free && ready && held < (match.prizePool ?? 0);
 
   const onSubmit = (e) => {
     e.preventDefault();
@@ -101,6 +104,12 @@ export function StartMatchDialog({ match, open, onClose, onDone }) {
           <FormAlert tone="warn" title="Not enough teams yet">
             {match.filledSlots} of the {match.requiredSlot} teams needed have joined. Lower “Teams needed to start” in Edit, or wait
             for more registrations.
+          </FormAlert>
+        )}
+        {uncovered && !error && (
+          <FormAlert tone="warn" title="Fees don't cover the prize pool">
+            The entry fees collected ({formatINR(held)}) are less than the {formatINR(match.prizePool)} prize pool, so starting will be
+            refused. Wait for more teams to join, or cancel the match to refund the players.
           </FormAlert>
         )}
         {error && <FormAlert title="Couldn't start the match">{error.message}</FormAlert>}
@@ -172,7 +181,8 @@ export function ProcessingDialog({ match, open, onClose, onDone }) {
           step; then you enter ranks and kills and pay the winners.
         </p>
         <FormAlert tone="warn" title="No way back to live">
-          A match in processing can no longer be cancelled, and no team can be removed or refunded from then on.
+          From processing, teams can no longer be removed or refunded one by one. Until the first winner is paid, the whole match
+          can still be voided: disqualified teams forfeit their fee and every other team is refunded.
         </FormAlert>
       </div>
     </Modal>
@@ -184,7 +194,7 @@ export function ProcessingDialog({ match, open, onClose, onDone }) {
  * a saved result and every winner is paid. `pendingResults` / `unpaidWinners`
  * come from the board (null while unknown).
  */
-export function CompleteDialog({ match, pendingResults, unpaidWinners, open, onClose, onDone }) {
+export function CompleteDialog({ match, pendingResults, unpaidWinners, disqualified = 0, open, onClose, onDone }) {
   const [submit, { isLoading, error }] = useAction(useCompleteMatchMutation, onDone, (res) => {
     const held = res?.wallet?.balance ?? 0;
     return {
@@ -235,10 +245,19 @@ export function CompleteDialog({ match, pendingResults, unpaidWinners, open, onC
             .
           </FormAlert>
         ) : (
-          <p className="text-sm text-muted">
-            Every team has a result and every winner has been paid. Completing locks the results for good and publishes them to
-            players — this cannot be undone. Whatever is left in escrow can then be transferred out.
-          </p>
+          <>
+            <p className="text-sm text-muted">
+              Every team has a result and every winner has been paid. Completing locks the results for good and publishes them to
+              players — this cannot be undone. Whatever is left in escrow can then be transferred out.
+            </p>
+            {disqualified > 0 && (
+              <FormAlert tone="info" title={`${plural(disqualified, 'disqualified team')}`}>
+                {disqualified === 1 ? 'Its entry is' : 'Their entries are'} marked forfeited (no refund
+                {match.entryFee ? '; the fee stays in the prize pool' : ''}) and{' '}
+                {disqualified === 1 ? 'it gets' : 'each gets'} a Telegram message with the reason you gave.
+              </FormAlert>
+            )}
+          </>
         )}
       </div>
     </Modal>
@@ -308,29 +327,43 @@ export function TransferBalanceDialog({ match, open, onClose, onDone }) {
 
 /* --------------------------------------------------------------- cancel */
 
+/** Flash for a cancel / void result (PUT /app/match/:id/cancel). */
+function cancelFlash(res) {
+  const voided = res?.cancelledFrom === 'live' || res?.cancelledFrom === 'processing';
+  const teams = res?.cancelledRegistrations ?? 0;
+  const forfeited = res?.forfeitedRegistrations ?? 0;
+  const others = teams - forfeited;
+  const refunded = res?.refundedRegistrations ?? 0;
+  const parts = [voided ? 'Match voided.' : 'Match cancelled.'];
+  if (teams === 0) parts.push('No teams had joined.');
+  if (forfeited > 0) {
+    parts.push(
+      res?.forfeitedAmount > 0
+        ? `${plural(forfeited, 'disqualified team')} forfeited ${formatINR(res.forfeitedAmount)} to the platform.`
+        : `${plural(forfeited, 'disqualified team')} marked forfeited (free entry, no money moved).`
+    );
+  }
+  if (others > 0) {
+    if (refunded > 0) {
+      parts.push(`${plural(refunded, forfeited > 0 ? 'other team' : 'team')} refunded (${formatINR(res?.refundedAmount)}).`);
+      if (others > refunded) parts.push(`${plural(others - refunded, 'free entry', 'free entries')} cancelled.`);
+    } else parts.push(`${plural(others, 'free entry', 'free entries')} cancelled — nothing to refund.`);
+  }
+  if (res?.voidedLeaderboardTeams > 0) parts.push(`${plural(res.voidedLeaderboardTeams, 'leaderboard result')} marked void.`);
+  if (res?.prizeFundingReturned > 0) parts.push(`${formatINR(res.prizeFundingReturned)} prize funding returned to the platform.`);
+  if (res?.notificationsSent === false && teams > 0) {
+    parts.push('Some Telegram notices couldn’t be queued, so those players weren’t told.');
+    return { tone: 'warn', text: parts.join(' ') };
+  }
+  return { tone: 'ok', text: parts.join(' ') };
+}
+
+/** Cancels a match that hasn't started (open); the reason is optional. A started match is voided instead. */
 export function CancelMatchDialog({ match, open, onClose, onDone }) {
   const [reason, setReason] = useState('');
-  const [submit, { isLoading, error }] = useAction(useCancelMatchMutation, onDone, (res) => {
-    const teams = res?.cancelledRegistrations ?? 0;
-    const refunded = res?.refundedRegistrations ?? 0;
-    const parts = ['Match cancelled.'];
-    if (teams === 0) parts.push('No teams had joined.');
-    else if (refunded > 0) {
-      parts.push(`${plural(refunded, 'team')} refunded (${formatINR(res?.refundedAmount)}).`);
-      if (teams > refunded) parts.push(`${plural(teams - refunded, 'free entry', 'free entries')} cancelled.`);
-    } else parts.push(`${plural(teams, 'free entry', 'free entries')} cancelled — nothing to refund.`);
-    if (res?.prizeFundingReturned > 0) parts.push(`${formatINR(res.prizeFundingReturned)} prize funding returned to the platform.`);
-    if (res?.notificationsSent === false && teams > 0) {
-      parts.push('The Telegram notices couldn’t be queued, so players weren’t told.');
-      return { tone: 'warn', text: parts.join(' ') };
-    }
-    return { tone: 'ok', text: parts.join(' ') };
-  });
+  const [submit, { isLoading, error }] = useAction(useCancelMatchMutation, onDone, cancelFlash);
 
   const tooLong = reason.trim().length > CANCEL_REASON_MAX;
-  const live = match.status === 'live';
-  const held = match.wallet?.balance ?? 0;
-  const funded = live && !match.entryFee && held > 0;
 
   return (
     <Modal
@@ -353,11 +386,8 @@ export function CancelMatchDialog({ match, open, onClose, onDone }) {
       <div className="space-y-4">
         {error && <FormAlert title="Couldn't cancel the match">{error.message}</FormAlert>}
         <MatchName match={match} />
-        <p className="text-sm text-muted">
-          {live ? 'The match stops and its room is no longer valid. ' : 'Registration closes and nobody else can join. '}
-          This cannot be undone.
-        </p>
-        {match.filledSlots > 0 ? (
+        <p className="text-sm text-muted">Registration closes and nobody else can join. This cannot be undone.</p>
+        {match.filledSlots > 0 && (
           <FormAlert
             tone="info"
             title={`${plural(match.filledSlots, 'team')} will be ${match.entryFee ? 'refunded' : 'cancelled'}`}
@@ -366,14 +396,7 @@ export function CancelMatchDialog({ match, open, onClose, onDone }) {
               ? 'Each entry fee goes straight back to the wallets it was paid from (cash to cash, bonus to bonus). '
               : 'Entry was free, so there is nothing to refund. '}
             Every team gets a Telegram message with your reason.
-            {funded && ` The ${formatINR(held)} prize funding returns to the platform.`}
           </FormAlert>
-        ) : (
-          funded && (
-            <FormAlert tone="info" title="Prize funding returns">
-              The {formatINR(held)} prize funding goes back to the platform.
-            </FormAlert>
-          )
         )}
         <Field
           id="cancel-reason"
@@ -390,6 +413,129 @@ export function CancelMatchDialog({ match, open, onClose, onDone }) {
             placeholder="e.g. Server issues in-game, not enough players"
             className={`resize-y ${controlCls(tooLong)}`}
             {...describedBy('cancel-reason', tooLong ? 'x' : null, true)}
+          />
+        </Field>
+      </div>
+    </Modal>
+  );
+}
+
+/* ----------------------------------------------------------------- void */
+
+/**
+ * Voids a started (live or processing) match through the cancel endpoint.
+ * Allowed until any team is paid; the reason is required and sent to every
+ * team. From live there is no leaderboard yet and every team is refunded.
+ * From processing, `board` is the match's leaderboard (null while unknown):
+ * it tells how many teams are disqualified (they forfeit their fee) and
+ * whether anyone has been paid already (then the backend refuses).
+ */
+export function VoidMatchDialog({ match, board, open, onClose, onDone }) {
+  const [reason, setReason] = useState('');
+  const [touched, setTouched] = useState(false);
+  const [submit, { isLoading, error }] = useAction(useCancelMatchMutation, onDone, cancelFlash);
+
+  const live = match.status === 'live';
+  const text = reason.trim();
+  const tooLong = text.length > CANCEL_REASON_MAX;
+  const reasonError = tooLong
+    ? `Keep it under ${CANCEL_REASON_MAX} characters.`
+    : touched && !text
+      ? 'A reason is required to void a match that has started.'
+      : null;
+  const held = match.wallet?.balance ?? 0;
+  const funding = !match.entryFee && held > 0 ? ` The ${formatINR(held)} prize funding returns to the platform.` : '';
+  const teams = !live && Array.isArray(board) ? board : null;
+  const disqualified = teams ? teams.filter((t) => t.isDisqualified).length : null;
+  const paidTeams = teams ? teams.filter((t) => t.isSettlementGenerated).length : 0;
+  const others = teams ? teams.length - disqualified : null;
+  const fee = match.entryFee ?? 0;
+  const action = fee > 0 ? 'refunded' : 'cancelled';
+  const summary = !teams
+    ? null
+    : disqualified === 0
+      ? `No team is disqualified: all ${plural(teams.length, 'team')} will be ${action}.`
+      : `${plural(disqualified, 'disqualified team')} will forfeit${fee > 0 ? ` ${formatINR(disqualified * fee)}` : ''}${
+          others > 0 ? `; ${plural(others, 'other team')} will be ${action}.` : '.'
+        }`;
+
+  const onSubmit = () => {
+    setTouched(true);
+    if (!text || tooLong || paidTeams > 0) return;
+    submit({ id: match._id, reason: text });
+  };
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      busy={isLoading}
+      title="Void match"
+      icon={OctagonX}
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose} disabled={isLoading}>
+            Keep match
+          </Button>
+          <Button onClick={onSubmit} disabled={isLoading || tooLong || paidTeams > 0}>
+            {isLoading ? <Spinner /> : <OctagonX size={18} />} Void match
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        {error && <FormAlert title="Couldn't void the match">{error.message}</FormAlert>}
+        <MatchName match={match} />
+        <p className="text-sm text-muted">
+          {live ? 'The match has started: its room is no longer valid once voided. ' : 'The match has been played. '}
+          Voiding cancels it for good: no results are published and nobody wins. This cannot be undone.
+        </p>
+        {live ? (
+          match.filledSlots > 0 ? (
+            <FormAlert
+              tone="info"
+              title={`${plural(match.filledSlots, 'team')} will be ${match.entryFee ? 'refunded' : 'cancelled'}`}
+            >
+              {match.entryFee
+                ? 'There is no leaderboard yet, so nobody is disqualified: each entry fee goes back to the wallets it was paid from. '
+                : 'Entry was free, so there is nothing to refund. '}
+              Every team gets a Telegram message with your reason.{funding}
+            </FormAlert>
+          ) : (
+            funding && <FormAlert tone="info" title="Prize funding returns">{funding.trim()}</FormAlert>
+          )
+        ) : paidTeams > 0 ? (
+          <FormAlert title="Too late to void">
+            {plural(paidTeams, 'team has', 'teams have')} already been paid. Finish the results and complete the match instead.
+          </FormAlert>
+        ) : (
+          <FormAlert tone="warn" title="Disqualified teams forfeit their fee">
+            {fee > 0 ? (
+              <>
+                Teams marked disqualified on the leaderboard do <b>not</b> get their entry fee back: it goes to platform revenue.
+                Every other team is refunded to the wallets it paid from.
+              </>
+            ) : (
+              <>Entry was free, so no money moves: disqualified teams are marked forfeited, the rest cancelled.</>
+            )}
+            {summary && <span className="mt-1 block font-semibold text-fg">{summary}</span>}
+            <span className="mt-1 block">
+              Disqualify any cheating team on the leaderboard (with a reason) before voiding. Every team is told on Telegram.
+              {funding}
+            </span>
+          </FormAlert>
+        )}
+        <Field id="void-reason" label="Reason" error={reasonError} hint={`Required. Sent to every team on Telegram${live ? "" : " (disqualified ones too)"} and saved with the match.`}>
+          <textarea
+            id="void-reason"
+            rows={3}
+            value={reason}
+            maxLength={CANCEL_REASON_MAX + 50}
+            onChange={(e) => setReason(e.target.value)}
+            onBlur={() => setTouched(true)}
+            placeholder="e.g. Teaming confirmed in the lobby; match replayed as #215"
+            className={`resize-y ${controlCls(reasonError)}`}
+            {...describedBy('void-reason', reasonError, true)}
           />
         </Field>
       </div>

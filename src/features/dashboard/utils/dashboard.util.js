@@ -84,16 +84,20 @@ export const EVENT_LABEL = {
   withdrawal: 'Withdrawals held',
   withdrawal_payout: 'Withdrawals paid',
   withdrawal_refund: 'Withdrawals returned',
+  withdrawal_reserve: 'Withdrawal cash set aside',
+  withdrawal_reserve_release: 'Withdrawal cash released',
   bonus: 'Bonuses',
   tournament_entry: 'Entry fees',
   tournament_winnings: 'Winnings paid',
   tournament_prize_funding: 'Prize funding',
   tournament_refund: 'Entry refunds',
   tournament_prize_return: 'Prize funding returned',
+  tournament_forfeit: 'Entry fees forfeited',
   tournament_revenue: 'Match revenue',
   capital_injection: 'Owner capital in',
   operating_expense: 'Bills paid',
   owner_withdrawal: 'Owner withdrawals',
+  settlement: 'Razorpay settlements',
   reversal: 'Reversals'
 };
 
@@ -104,7 +108,8 @@ export const PAYMENT_STATUS_LABEL = {
   cancelled: 'Cancelled',
   expired: 'Expired',
   failed: 'Failed',
-  manual_review: 'Manual review'
+  manual_review: 'Manual review',
+  rejected: 'Rejected'
 };
 
 export const MATCH_STATUS_LABEL = {

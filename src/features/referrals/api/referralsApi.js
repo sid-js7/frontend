@@ -31,7 +31,8 @@ const settleTags = (_r, _e, id) => [
 /**
  * Admin referral endpoints (backend: routes/v1/app/referral.route.js).
  * A referral is created when a player joins with someone's code; the
- * referrer earns a bonus once the referee's first deposit lands before the
+ * referrer earns a bonus once the referee makes a qualifying deposit (₹50 or
+ * more) before the
  * deadline. Every settle path (deposit job, expiry sweep, admin) runs the
  * same rules, so settling here is always safe and pays at most once.
  */

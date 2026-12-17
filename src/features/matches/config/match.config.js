@@ -98,7 +98,8 @@ export const LOCKED_AFTER_REGISTRATION = [
 
 /**
  * Status display (backend lifecycle: open → live → processing → completed,
- * or open / live → cancelled with every entry fee refunded).
+ * or open → cancelled with every entry fee refunded, or live / processing →
+ * cancelled ("voided") until the first team is paid).
  */
 export const STATUS = {
   open: { label: 'Open', tone: 'up' },
@@ -119,8 +120,27 @@ export const STATUS_FILTERS = [
 
 /** Statuses in which room details exist and can be re-sent. */
 export const ROOM_STATUSES = ['live', 'processing', 'completed'];
-/** Cancelling refunds every team (MatchService #CANCELLABLE_STATUSES). */
-export const CANCELLABLE_STATUSES = ['open', 'live'];
+/** Cancelling before the start refunds every team; the reason is optional. */
+export const CANCELLABLE_STATUSES = ['open'];
+/**
+ * A started match is voided through the same cancel endpoint until any team
+ * is paid, and a reason is required. From live (no leaderboard yet) every
+ * team is refunded; from processing, teams disqualified on the leaderboard
+ * forfeit their fee to the platform and every other team is refunded (its
+ * leaderboard result becomes void).
+ */
+export const VOIDABLE_STATUSES = ['live', 'processing'];
+
+/** Match.cancelledFrom: the status a cancelled match was in. */
+export const CANCELLED_FROM = {
+  open: { label: 'Cancelled before start', short: 'before it started' },
+  live: { label: 'Voided while live', short: 'while live (voided)' },
+  processing: { label: 'Voided after play', short: 'after play (voided)' }
+};
+
+/** Older cancelled matches have no cancelledFrom: infer open / live from startedAt. */
+export const cancelledFromOf = (m) => (m?.status !== 'cancelled' ? null : (m.cancelledFrom ?? (m.startedAt ? 'live' : 'open')));
+export const isVoided = (m) => ['live', 'processing'].includes(cancelledFromOf(m));
 /**
  * One team can be cancelled (and refunded) before room details are shared,
  * or when it was left active in an already-cancelled match
@@ -137,11 +157,16 @@ export const MODE_FILTERS = [
   { value: 'clash_squad', label: 'Clash Squad' }
 ];
 
-/** Registration statuses (MATCH_REGISTRATION_STATUS): active teams are `paid`, cancelled ones `refund`. */
+/**
+ * Registration statuses (MATCH_REGISTRATION_STATUS): active teams are `paid`,
+ * cancelled ones `refund`, and teams disqualified on the leaderboard become
+ * `forfeited` when the match is completed or voided (no refund).
+ */
 export const REGISTRATION_FILTERS = [
   { value: '', label: 'All' },
   { value: 'paid', label: 'Active' },
-  { value: 'refund', label: 'Cancelled' }
+  { value: 'refund', label: 'Cancelled' },
+  { value: 'forfeited', label: 'Forfeited' }
 ];
 
 /** The happy path, in order (cancelled is shown apart). */
@@ -216,6 +241,13 @@ export function nextStep(m, now) {
       if (needsTransfer(m)) return { label: 'Balance to transfer', tone: 'brand', text: `${'₹'}${(escrowHeld(m) / 100).toLocaleString('en-IN')} is still in escrow. Transfer it out to close the books.` };
       return { label: 'Done', tone: 'muted', text: 'Results are final and escrow is cleared.' };
     case 'cancelled':
+      if (cancelledFromOf(m) === 'processing')
+        return {
+          label: CANCELLED_FROM.processing.label,
+          tone: 'muted',
+          text: 'Disqualified teams forfeited their entry fee; every other team was refunded and its result marked void. No results are published.'
+        };
+      if (isVoided(m)) return { label: CANCELLED_FROM.live.label, tone: 'muted', text: 'Every team was refunded. No results are published.' };
       return { label: 'Cancelled', tone: 'muted', text: 'Every active team was refunded.' };
     default:
       return null;

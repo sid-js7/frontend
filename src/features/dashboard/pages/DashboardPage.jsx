@@ -702,7 +702,11 @@ function HealthPanel({ q, className }) {
                   <>
                     <Row label="Last run" value={stamp(check.finishedAt)} tone={s.ledger.stale ? 'text-warn' : ''} />
                     <Row label="Wallets checked" value={count(check.walletsChecked)} />
-                    <Row label="Unbalanced txns" value={count(check.unbalancedTransactions)} />
+                    <Row
+                      label="Trial balance"
+                      value={check.trialBalanceDifference == null ? '—' : check.trialBalanceDifference === 0 ? 'Balanced' : `Off by ${money(check.trialBalanceDifference)}`}
+                      tone={check.trialBalanceDifference ? 'text-brand' : ''}
+                    />
                   </>
                 )}
               </dl>

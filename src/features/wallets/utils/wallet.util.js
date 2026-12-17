@@ -55,16 +55,20 @@ export const EVENT_LABEL = {
   withdrawal: 'Withdrawal held',
   withdrawal_payout: 'Withdrawal paid',
   withdrawal_refund: 'Withdrawal returned',
+  withdrawal_reserve: 'Withdrawal cash set aside',
+  withdrawal_reserve_release: 'Withdrawal cash released',
   bonus: 'Bonus',
   tournament_entry: 'Entry fee',
   tournament_winnings: 'Winnings',
   tournament_prize_funding: 'Prize funding',
   tournament_refund: 'Entry refund',
   tournament_prize_return: 'Prize funding returned',
+  tournament_forfeit: 'Entry fee forfeited',
   tournament_revenue: 'Match revenue',
   capital_injection: 'Owner capital in',
   operating_expense: 'Bill paid',
   owner_withdrawal: 'Owner withdrawal',
+  settlement: 'Razorpay settlement',
   reversal: 'Reversal'
 };
 

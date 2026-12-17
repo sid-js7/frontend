@@ -1,7 +1,9 @@
-import { AlertTriangle, Banknote, Globe, Loader2, ReceiptText, RefreshCw } from 'lucide-react';
+import { AlertTriangle, BadgeCheck, Ban, Banknote, Globe, Loader2, ReceiptText, RefreshCw } from 'lucide-react';
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 
 import Panel from '@/features/admin/components/Panel';
+import { selectAdmin } from '@/features/auth/authSlice';
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
 import { formatDateTime, formatINR } from '@/features/matches/utils/format';
 
@@ -9,16 +11,22 @@ import { useGetPaymentQuery, useSyncPaymentMutation } from '../api/paymentsApi';
 import { CREDIT_SOURCE, PAYMENT_STATUS, playerName, safeGatewayUrl, SYNCABLE } from '../config/payment.config';
 import { syncFlash } from '../utils/syncFlash';
 import { CopyText, GatewayView, PaymentStatusBadge } from './PaymentParts';
+import ReviewDialog from './ReviewDialog';
 
 /**
  * One deposit (GET /app/payment/:id): money, the player, Razorpay ids, what
  * happened when, and "Check with Razorpay" (POST /:id/sync), which credits
  * it if Razorpay says paid. Safe to repeat: a credited deposit stays as is.
+ * A deposit held for manual review is resolved here with Credit or Reject
+ * (POST /:id/review), each re-checked with Razorpay by the backend.
  */
 export default function PaymentDetail({ paymentId, onFlash, onOpenTransaction, className = '' }) {
   const { data: p, error, isLoading, isFetching, refetch } = useGetPaymentQuery(paymentId, { skip: !paymentId });
   const [sync, syncState] = useSyncPaymentMutation();
   const [showGateway, setShowGateway] = useState(false);
+  // 'credit' | 'reject' while the review dialog is open.
+  const [review, setReview] = useState(null);
+  const me = useSelector(selectAdmin);
 
   if (!paymentId) {
     return (
@@ -41,16 +49,21 @@ export default function PaymentDetail({ paymentId, onFlash, onOpenTransaction, c
   const name = playerName(user);
   const url = safeGatewayUrl(p?.paymentLinkUrl);
   const syncable = p && SYNCABLE.includes(p.status);
+  const inReview = p?.status === 'manual_review';
+  const reviewerId = p?.reviewedBy ? String(p.reviewedBy?._id ?? p.reviewedBy) : null;
+  const reviewer = reviewerId && reviewerId === String(me?.id ?? me?._id ?? '') ? 'you' : null;
 
   const timeline = p
     ? [
         ['Created', p.createdAt],
         ['Link expires', p.expiresBy],
         ['Paid at Razorpay', p.capturedAt],
-        ['Credited', p.creditedAt, p.creditSource ? CREDIT_SOURCE[p.creditSource] ?? p.creditSource : null],
+        // An admin credit with a review note was a review decision, not a sync.
+        ['Credited', p.creditedAt, p.reviewNote && p.creditSource === 'admin' ? 'Admin review' : p.creditSource ? (CREDIT_SOURCE[p.creditSource] ?? p.creditSource) : null],
         ['Expired', p.expiredAt],
         ['Cancelled', p.cancelledAt],
         ['Failed', p.failedAt],
+        ['Rejected after review', p.rejectedAt],
         ['Last checked with Razorpay', p.gatewayCheckedAt]
       ].filter(([, at]) => at)
     : [];
@@ -96,8 +109,53 @@ export default function PaymentDetail({ paymentId, onFlash, onOpenTransaction, c
           {(p.reviewReason || p.failureReason) && (
             <p className="flex items-start gap-2 border-l-2 border-warn bg-warn/10 px-3 py-2">
               <AlertTriangle size={15} className="mt-0.5 shrink-0 text-warn" />
-              <span className="break-words">{p.reviewReason || p.failureReason}</span>
+              <span className="break-words">
+                {p.reviewReason && p.status !== 'manual_review' && <span className="text-muted">Held for review: </span>}
+                {p.reviewReason || p.failureReason}
+              </span>
             </p>
+          )}
+
+          {p.reviewNote && (
+            <div className={`border-l-2 px-3 py-2 ${p.status === 'rejected' ? 'border-brand bg-brand/5' : 'border-up bg-up/10'}`}>
+              <p className="text-xs text-muted">
+                {p.status === 'rejected' ? 'Rejected' : 'Credited'} after review
+                {p.reviewedAt && <> · {formatDateTime(p.reviewedAt)}</>}
+                {reviewerId && (
+                  <>
+                    {' '}
+                    · by {reviewer ?? <span className="font-mono">admin {reviewerId.slice(-6)}</span>}
+                  </>
+                )}
+              </p>
+              <p className="mt-0.5 break-words">{p.reviewNote}</p>
+            </div>
+          )}
+
+          {inReview && (
+            <div className="space-y-2 border border-brand/60 bg-brand/5 p-3">
+              <p className="font-display text-xs font-bold tracking-[0.2em] text-brand uppercase">Resolve the review</p>
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReview('credit')}
+                  className="brand-gradient inline-flex h-10 items-center justify-center gap-2 font-display text-sm font-bold tracking-wide text-white uppercase"
+                >
+                  <BadgeCheck size={16} /> Credit
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReview('reject')}
+                  className="inline-flex h-10 items-center justify-center gap-2 border border-line font-display text-sm font-bold tracking-wide uppercase hover:border-brand hover:text-brand"
+                >
+                  <Ban size={16} /> Reject
+                </button>
+              </div>
+              <p className="text-xs text-muted">
+                Both ask Razorpay again first. Credit works only if Razorpay now confirms the full payment; Reject only if it
+                doesn’t. Refund any money Razorpay took before rejecting.
+              </p>
+            </div>
           )}
 
           {/* Action */}
@@ -115,7 +173,11 @@ export default function PaymentDetail({ paymentId, onFlash, onOpenTransaction, c
             <p className="mt-2 text-xs text-muted">
               {p.status === 'paid'
                 ? 'Already credited. Checking again changes nothing.'
-                : 'Asks Razorpay now. If it was paid, the player’s cash wallet is credited and they are told on Telegram. Safe to repeat.'}
+                : p.status === 'rejected'
+                  ? 'Rejected after review: it stays unpaid whatever Razorpay says. Checking only refreshes what Razorpay reports.'
+                  : inReview
+                    ? 'Held for review: checking never credits it. Use Credit or Reject above.'
+                    : 'Asks Razorpay now. If it was paid, the player’s cash wallet is credited and they are told on Telegram. Safe to repeat.'}
             </p>
           </div>
 
@@ -185,6 +247,19 @@ export default function PaymentDetail({ paymentId, onFlash, onOpenTransaction, c
                 <Globe size={14} /> Show the link as Razorpay sees it
               </button>
             ))}
+          {review && (
+            <ReviewDialog
+              key={review}
+              payment={p}
+              decision={review}
+              open
+              onClose={() => setReview(null)}
+              onDone={(flash) => {
+                setReview(null);
+                onFlash(flash);
+              }}
+            />
+          )}
         </div>
       ) : null}
     </Panel>

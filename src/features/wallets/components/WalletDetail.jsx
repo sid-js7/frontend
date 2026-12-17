@@ -105,10 +105,6 @@ export default function WalletDetail({ walletId, onOpenTransaction, className = 
               <dl className="flex gap-5 text-right text-xs">
                 <Fig label="Debits" value={money(w.totalDebit)} />
                 <Fig label="Credits" value={money(w.totalCredit)} />
-                <div>
-                  <dt className="text-muted">Status</dt>
-                  <dd className={`font-semibold uppercase ${w.status === 'blocked' ? 'text-brand' : 'text-up'}`}>{w.status}</dd>
-                </div>
               </dl>
             </div>
             <p className="flex items-center gap-1.5 text-[0.6875rem] text-muted">

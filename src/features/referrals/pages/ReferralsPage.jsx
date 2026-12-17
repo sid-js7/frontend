@@ -86,7 +86,7 @@ export default function ReferralsPage() {
         <div className="min-w-0">
           <p className="font-display text-2xl leading-none font-bold tracking-wide uppercase">Referrals</p>
           <p className="mt-1 text-xs text-muted">
-            A player who joins with someone’s code earns that person a bonus once they make their first deposit before the deadline.
+            A player who joins with someone’s code earns that person a bonus once they deposit ₹50 or more before the deadline. Smaller deposits don’t count.
           </p>
         </div>
         <ButtonGroup label="Referral status" options={STATUS_FILTERS} value={status} onChange={(v) => update({ status: v })} />

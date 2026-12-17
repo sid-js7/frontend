@@ -14,6 +14,7 @@ import {
   Info,
   KeyRound,
   ListOrdered,
+  OctagonX,
   Pencil,
   Play,
   Trash2,
@@ -41,13 +42,17 @@ import {
   ProcessingDialog,
   ResendRoomDialog,
   StartMatchDialog,
-  TransferBalanceDialog
+  TransferBalanceDialog,
+  VoidMatchDialog
 } from '../components/MatchDialogs';
 import { LeaderboardImageCard, MatchImageCard } from '../components/MatchImages';
 import RegistrationsPanel from '../components/RegistrationsPanel';
 import StatusBadge, { SlotsBar } from '../components/StatusBadge';
 import {
   CANCELLABLE_STATUSES,
+  CANCELLED_FROM,
+  cancelledFromOf,
+  isVoided,
   DELETABLE_STATUSES,
   escrowHeld,
   LIFECYCLE,
@@ -55,7 +60,8 @@ import {
   nextStep,
   REWARD_TYPES,
   ROOM_STATUSES,
-  TEAM_CANCELLABLE_STATUSES
+  TEAM_CANCELLABLE_STATUSES,
+  VOIDABLE_STATUSES
 } from '../config/match.config';
 import { formatDateTime, formatINR, formatShort, matchSummary, relative } from '../utils/format';
 
@@ -85,6 +91,7 @@ export default function MatchDetailPage() {
   const unpaidWinners = s === 'processing' && boardQ.data ? unpaidWinnersOf(boardQ.data).length : null;
   const pendingResults =
     s === 'processing' && boardQ.data ? boardQ.data.filter((t) => (t.result ?? 'pending') === 'pending').length : null;
+  const disqualifiedTeams = s === 'processing' && boardQ.data ? boardQ.data.filter((t) => t.isDisqualified).length : null;
 
   // Delete is only possible if nobody ever registered (refunded entries count).
   const mayDelete = DELETABLE_STATUSES.includes(s) && match?.filledSlots === 0;
@@ -160,7 +167,7 @@ export default function MatchDetailPage() {
             </Link>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h1 className="min-w-0 font-display text-3xl leading-none font-bold tracking-wide break-words uppercase">{match.title}</h1>
-              <StatusBadge status={s} />
+              <StatusBadge status={s} match={match} />
             </div>
             <p className="mt-1 truncate text-xs text-muted">
               {matchSummary(match)} · <span className="font-mono">{match.matchId}</span>
@@ -198,7 +205,7 @@ export default function MatchDetailPage() {
                 <ArrowRightLeft size={16} /> Transfer {formatINR(escrowHeld(match))}
               </Button>
             )}
-            {(s === 'live' || s === 'completed') && (
+            {(s === 'live' || s === 'completed' || cancelledFromOf(match) === 'processing') && (
               <Button size="sm" to={`/admin/leaderboard/${match._id}`} variant="outline">
                 <ListOrdered size={15} /> Leaderboard
               </Button>
@@ -206,6 +213,11 @@ export default function MatchDetailPage() {
             {CANCELLABLE_STATUSES.includes(s) && (
               <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'cancel' })}>
                 <Ban size={15} /> Cancel
+              </Button>
+            )}
+            {VOIDABLE_STATUSES.includes(s) && (
+              <Button size="sm" variant="outline" onClick={() => setDialog({ type: 'void' })}>
+                <OctagonX size={15} /> Void match
               </Button>
             )}
             {canDelete && (
@@ -287,10 +299,19 @@ export default function MatchDetailPage() {
       {dialog?.type === 'start' && <StartMatchDialog open match={match} onClose={close} onDone={done} />}
       {dialog?.type === 'processing' && <ProcessingDialog open match={match} onClose={close} onDone={done} />}
       {dialog?.type === 'complete' && (
-        <CompleteDialog open match={match} pendingResults={pendingResults} unpaidWinners={unpaidWinners} onClose={close} onDone={done} />
+        <CompleteDialog
+          open
+          match={match}
+          pendingResults={pendingResults}
+          unpaidWinners={unpaidWinners}
+          disqualified={disqualifiedTeams}
+          onClose={close}
+          onDone={done}
+        />
       )}
       {dialog?.type === 'transfer' && <TransferBalanceDialog open match={match} onClose={close} onDone={done} />}
       {dialog?.type === 'cancel' && <CancelMatchDialog open match={match} onClose={close} onDone={done} />}
+      {dialog?.type === 'void' && <VoidMatchDialog open match={match} board={boardQ.data ?? null} onClose={close} onDone={done} />}
       {dialog?.type === 'delete' && (
         <DeleteMatchDialog
           open
@@ -312,10 +333,11 @@ export default function MatchDetailPage() {
 /** open → live → results → completed → escrow cleared, or cancelled. */
 function Stepper({ match }) {
   if (match.status === 'cancelled') {
+    const from = cancelledFromOf(match);
     return (
       <p className="mt-2.5 inline-flex items-center gap-1.5 text-xs font-semibold text-brand">
-        <XCircle size={14} /> Cancelled {formatShort(match.cancelledAt)}
-        {match.startedAt ? ' while live' : ' before it started'}
+        <XCircle size={14} />
+        {isVoided(match) ? `${CANCELLED_FROM[from].label} · ${formatShort(match.cancelledAt)}` : `Cancelled ${formatShort(match.cancelledAt)} ${CANCELLED_FROM[from]?.short ?? ''}`}
       </p>
     );
   }
@@ -449,7 +471,7 @@ function HistoryCard({ match }) {
     { label: 'Standings screenshot', at: match.leaderboardImage?.uploadedAt },
     { label: 'Completed', at: match.completedAt },
     { label: 'Balance transferred', at: match.balanceTransfer?.transferredAt },
-    { label: 'Cancelled', at: match.cancelledAt, bad: true }
+    { label: CANCELLED_FROM[cancelledFromOf(match)]?.label ?? 'Cancelled', at: match.cancelledAt, bad: true }
   ].filter((x) => x.at);
   return (
     <Card title="History" icon={History}>

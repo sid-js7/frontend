@@ -286,7 +286,7 @@ export default function WithdrawalsPage() {
 
 /**
  * Open-withdrawal totals from the dashboard summary (cached about a
- * minute): waiting, being paid, the platform cash a claim checks against,
+ * minute): waiting, being paid, the platform cash a claim sets aside from,
  * and whether payout hold matches what open withdrawals set aside.
  */
 function QueueStrip({ onPick }) {
@@ -294,7 +294,12 @@ function QueueStrip({ onPick }) {
   const wd = s?.withdrawals;
   if (!wd) return null;
 
-  const available = (s.balances?.assets?.platformCash ?? 0) - (wd.processing?.amount ?? 0);
+  // A claim sets its amount aside (platform cash → payout cash), so claimed
+  // withdrawals are already out of platform cash; only ones claimed before
+  // set-asides existed still wait on it.
+  const assets = s.balances?.assets ?? {};
+  const notSetAside = Math.max(0, (wd.processing?.amount ?? 0) - (assets.payoutCash ?? 0));
+  const available = (assets.platformCash ?? 0) - notSetAside;
   const waitingTotal = (wd.requested?.amount ?? 0) + (wd.processing?.amount ?? 0);
   const short = available < (wd.requested?.amount ?? 0);
   const hold = wd.payoutHold;
@@ -320,7 +325,7 @@ function QueueStrip({ onPick }) {
         label="Platform cash free"
         value={money(Math.max(available, 0))}
         sub={short ? 'Not enough for the queue' : 'Covers the queue'}
-        alert={short ? 'Add owner capital before claiming' : null}
+        alert={short ? 'Wait for a settlement or add owner capital' : null}
         to="/admin/wallets"
       />
       <Tile
@@ -384,7 +389,7 @@ function WithdrawalRow({ w, now, myId, showStatus, on, onClick }) {
       >
         <span className="min-w-0 flex-1">
           <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate font-mono text-sm" title={w.upi}>
+            <span className="truncate font-mono text-sm" title={w.upiName ? `${w.upi} · ${w.upiName}` : w.upi}>
               {w.upi}
             </span>
             {flags.length > 0 && (

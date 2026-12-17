@@ -11,8 +11,10 @@ import { REGISTRATION_FILTERS, TELEGRAM_ID_MAX } from '../config/match.config';
 import { formatINR, formatShort } from '../utils/format';
 
 const PAGE_SIZE = 25;
-// MATCH_REGISTRATION_STATUS: active teams are `paid` (even free entries); cancelled ones `refund`.
+// MATCH_REGISTRATION_STATUS: active teams are `paid` (even free entries); cancelled ones `refund`;
+// teams disqualified on the leaderboard `forfeited` once the match is completed or voided (no refund).
 const isActive = (r) => r.status === 'paid';
+const isForfeited = (r) => r.status === 'forfeited';
 const paidOf = (r) => r.totalAmount || (r.cashAmount ?? 0) + (r.bonusAmount ?? 0);
 
 const badge = 'border px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest uppercase';
@@ -206,6 +208,7 @@ export default function RegistrationsPanel({
 
 function TeamItem({ r, leftoverMode, selectable, selected, onToggle, canCancel, onCancel }) {
   const active = isActive(r);
+  const forfeited = isForfeited(r);
   const paid = paidOf(r);
   const players = r.gameProfile?.players ?? [];
 
@@ -238,6 +241,10 @@ function TeamItem({ r, leftoverMode, selectable, selected, onToggle, canCancel, 
             <span className={`${badge} border-warn/50 bg-warn/10 text-warn`}>{paid > 0 ? 'Not refunded' : 'Still active'}</span>
           ) : active ? (
             <span className={`${badge} border-up/40 bg-up/10 text-up`}>{paid > 0 ? 'Paid' : 'Joined'}</span>
+          ) : forfeited ? (
+            <span className={`${badge} border-brand/60 bg-brand/10 text-brand`} title="Disqualified on the leaderboard: the entry fee was not refunded">
+              Forfeited
+            </span>
           ) : (
             <span className={`${badge} border-line bg-surface-2 text-muted`}>{paid > 0 ? 'Refunded' : 'Cancelled'}</span>
           )}
@@ -254,6 +261,7 @@ function TeamItem({ r, leftoverMode, selectable, selected, onToggle, canCancel, 
         <p className="mt-1.5 text-[0.6875rem] break-all text-muted">
           TG <span className="font-mono">{r.telegramId}</span> · <span className="font-mono">{r.id}</span> · joined {formatShort(r.createdAt)}
           {r.refundAt && ` · ${paid > 0 ? 'refunded' : 'cancelled'} ${formatShort(r.refundAt)}`}
+          {r.forfeitedAt && ` · disqualified, ${paid > 0 ? 'fee forfeited' : 'forfeited'} ${formatShort(r.forfeitedAt)}`}
         </p>
         {!active && r.cancelReason && (
           <p className="mt-1 text-xs break-words text-fg/80">
@@ -263,7 +271,7 @@ function TeamItem({ r, leftoverMode, selectable, selected, onToggle, canCancel, 
       </div>
 
       <div className="flex shrink-0 flex-col items-end gap-1.5 text-right">
-        <p className="font-semibold tabular-nums">{paid ? formatINR(paid) : 'Free'}</p>
+        <p className={`font-semibold tabular-nums ${forfeited && paid ? 'text-brand line-through decoration-1' : ''}`}>{paid ? formatINR(paid) : 'Free'}</p>
         {r.bonusAmount > 0 && <p className="-mt-1 text-[0.6875rem] text-muted">{formatINR(r.bonusAmount)} bonus</p>}
         {canCancel && (
           <button type="button" onClick={onCancel} className={toolBtn}>

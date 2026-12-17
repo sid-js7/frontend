@@ -19,6 +19,11 @@ async function requestRefresh() {
     throw { status: 0, message: 'Could not reach the server.' };
   }
 
+  // Rate limited: the session is still valid, so don't treat it as signed out.
+  if (res.status === 429) {
+    throw { status: 0, message: 'Too many requests. Wait a moment and try again.' };
+  }
+
   const body = await res.json().catch(() => null);
   const data = body?.data;
   if (!res.ok || typeof data?.accessToken !== 'string') {

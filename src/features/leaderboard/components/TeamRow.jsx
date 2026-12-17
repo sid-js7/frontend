@@ -1,16 +1,27 @@
-import { Banknote, BadgeCheck, Loader2, Minus, Plus, Save, Undo2 } from 'lucide-react';
+import { Banknote, BadgeCheck, Loader2, Minus, Plus, Save, Undo2, UserCheck, UserX } from 'lucide-react';
 
 import { formatINR } from '@/features/matches/utils/format';
 
-import { MAX_KILLS_PER_PLAYER, teamLabel } from '../utils/leaderboard.util';
+import {
+  DISQUALIFY_REASON_MAX,
+  isDisqualifying,
+  isReinstating,
+  MAX_KILLS_PER_PLAYER,
+  RESULT_LABEL,
+  teamLabel
+} from '../utils/leaderboard.util';
 
 const step =
   'grid h-9 w-8 shrink-0 place-items-center text-muted transition-colors hover:text-brand disabled:pointer-events-none disabled:opacity-30';
 
+const badgeCls = 'border px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest uppercase';
+
 /**
- * One team on the board. Editable (rank + kills per player) only when
- * `editable`; teams already paid out are always read-only. `onPay` shows a
- * Pay button (saved winnings, not paid yet).
+ * One team on the board. Editable (rank, kills per player, disqualified) only
+ * when `editable`; teams already paid out are always read-only. A
+ * disqualified team keeps its kills but has no rank; disqualifying needs a
+ * reason and is saved with the row. `onPay` shows a Pay button (saved
+ * winnings, not paid yet).
  */
 export default function TeamRow({ team, draft, eff, winnings, editable, error, dirty, saving, onChange, onSave, onReset, onPay }) {
   const locked = team.isSettlementGenerated;
@@ -25,6 +36,11 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
 
   const rank = eff.rank;
   const medal = rank === 1 ? 'bg-gold text-black' : rank && rank <= 3 ? 'bg-fg text-bg' : 'bg-surface-2 text-muted';
+  const dq = Boolean(d.dq);
+  const disqualifying = isDisqualifying(team, d);
+  const reinstating = isReinstating(team, d);
+  const reasonId = `dq-reason-${team._id}`;
+  const toggleDq = () => onChange({ ...d, dq: !dq });
 
   return (
     <li className={`px-4 py-4 sm:px-5 ${dirty ? 'bg-brand/[0.04]' : ''}`}>
@@ -38,18 +54,20 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
             <input
               id={`rank-${team._id}`}
               inputMode="numeric"
-              placeholder="—"
-              value={d.rank}
+              placeholder={dq ? 'DQ' : '—'}
+              value={dq ? '' : d.rank}
+              disabled={dq}
+              title={dq ? 'A disqualified team has no rank. Reinstate it to rank it.' : undefined}
               onChange={(e) => onChange({ ...d, rank: e.target.value.replace(/\D/g, '').slice(0, 3) })}
-              aria-invalid={Boolean(error)}
-              className={`mt-1 h-11 w-full border bg-bg text-center font-display text-2xl font-bold focus:border-brand focus:outline-none ${
-                error ? 'border-brand' : 'border-line'
+              aria-invalid={Boolean(error) && !disqualifying}
+              className={`mt-1 h-11 w-full border bg-bg text-center font-display text-2xl font-bold focus:border-brand focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                error && !disqualifying ? 'border-brand' : 'border-line'
               }`}
             />
           </div>
         ) : (
-          <span className={`grid h-12 w-12 shrink-0 -skew-x-6 place-items-center font-display text-2xl font-bold ${medal}`}>
-            {rank ?? '—'}
+          <span className={`grid h-12 w-12 shrink-0 -skew-x-6 place-items-center font-display font-bold ${dq ? 'text-base' : 'text-2xl'} ${medal}`}>
+            {dq ? 'DQ' : (rank ?? '—')}
           </span>
         )}
 
@@ -58,16 +76,47 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-display text-xl leading-none font-bold tracking-wide break-words uppercase">{teamLabel(team)}</p>
             {locked && (
-              <span className="inline-flex items-center gap-1 border border-up/40 bg-up/10 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-up uppercase">
+              <span className={`inline-flex items-center gap-1 ${badgeCls} border-up/40 bg-up/10 text-up`}>
                 <BadgeCheck size={12} /> Paid out
               </span>
             )}
-            {team.isDisqualified && (
-              <span className="border border-brand/40 bg-brand/10 px-1.5 py-px font-display text-[0.6875rem] font-bold tracking-widest text-brand uppercase">
-                Disqualified
+            {dq && (
+              <span className={`${badgeCls} border-brand/40 bg-brand/10 text-brand`}>
+                {disqualifying ? 'Disqualify on save' : RESULT_LABEL.disqualified}
               </span>
             )}
+            {reinstating && <span className={`${badgeCls} border-up/40 bg-up/10 text-up`}>Reinstate on save</span>}
+            {team.result === 'void' && <span className={`${badgeCls} border-line bg-surface-2 text-muted`}>{RESULT_LABEL.void}</span>}
           </div>
+          {team.isDisqualified && team.disqualifyReason && (
+            <p className={`mt-1.5 text-xs break-words ${reinstating ? 'text-muted line-through' : 'text-fg/80'}`}>
+              <span className="text-muted">Disqualified:</span> {team.disqualifyReason}
+            </p>
+          )}
+          {disqualifying && (
+            <div className="mt-2">
+              <label htmlFor={reasonId} className="block text-xs font-semibold">
+                Reason for disqualifying
+              </label>
+              <textarea
+                id={reasonId}
+                rows={2}
+                value={d.reason}
+                maxLength={DISQUALIFY_REASON_MAX + 50}
+                onChange={(e) => onChange({ ...d, reason: e.target.value })}
+                placeholder="e.g. Teaming with another squad, seen in the replay"
+                aria-invalid={Boolean(error)}
+                aria-describedby={`${reasonId}-hint`}
+                className={`mt-1 block w-full resize-y border bg-bg px-2.5 py-1.5 text-sm focus:border-brand focus:outline-none ${
+                  error ? 'border-brand' : 'border-line'
+                }`}
+              />
+              <p id={`${reasonId}-hint`} className="mt-1 text-[0.6875rem] text-muted">
+                {d.reason.trim().length}/{DISQUALIFY_REASON_MAX} · No rank, no winnings, entry fee not refunded. The team gets this
+                reason on Telegram when the match is completed.
+              </p>
+            </div>
+          )}
 
           <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {(team.players ?? []).map((p, i) => (
@@ -115,6 +164,17 @@ export default function TeamRow({ team, draft, eff, winnings, editable, error, d
               {winnings.bonus > 0 && <p className="text-[0.6875rem] text-muted">{formatINR(winnings.bonus)} bonus</p>}
             </div>
           </div>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={toggleDq}
+              disabled={saving}
+              className="inline-flex h-8 items-center gap-1.5 border border-line px-2.5 text-xs font-semibold text-muted transition-colors hover:border-brand hover:text-brand disabled:opacity-40"
+            >
+              {dq ? <UserCheck size={14} /> : <UserX size={14} />}
+              {dq ? (disqualifying ? 'Don’t disqualify' : 'Reinstate') : reinstating ? 'Keep disqualified' : 'Disqualify'}
+            </button>
+          )}
           {canEdit && dirty && (
             <div className="flex gap-1.5">
               <button

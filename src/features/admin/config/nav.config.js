@@ -1,6 +1,7 @@
 import {
   ArrowUpFromLine,
   Banknote,
+  Building2,
   Gift,
   Landmark,
   LayoutDashboard,
@@ -39,6 +40,13 @@ export const ADMIN_NAV = [
         icon: Landmark,
         roles: ['super_admin'],
         text: 'Owner capital, bills paid and owner withdrawals.'
+      },
+      {
+        label: 'Settlements',
+        to: '/admin/settlements',
+        icon: Building2,
+        roles: ['super_admin'],
+        text: 'Razorpay payouts to the bank; process missed ones.'
       }
     ]
   },

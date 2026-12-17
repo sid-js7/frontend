@@ -20,6 +20,7 @@ import { isObjectId, useGetMatchQuery } from '@/features/matches/api/matchesApi'
 import { CompleteDialog } from '@/features/matches/components/MatchDialogs';
 import { LeaderboardImageCard } from '@/features/matches/components/MatchImages';
 import StatusBadge from '@/features/matches/components/StatusBadge';
+import { cancelledFromOf } from '@/features/matches/config/match.config';
 import { formatINR, matchSummary } from '@/features/matches/utils/format';
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
@@ -31,6 +32,8 @@ import {
   draftOf,
   effective,
   isDirty,
+  isDisqualifying,
+  isReinstating,
   payoutOf,
   previewWinnings,
   rowError,
@@ -48,10 +51,14 @@ const STAGE = {
   },
   processing: {
     tone: 'info',
-    text: 'Upload the final standings screenshot, enter each team’s rank and kills and save, then pay the winners (a paid team’s result is locked). Complete the match once every winner is paid.'
+    text: 'Upload the final standings screenshot, enter each team’s rank and kills and save, then pay the winners (a paid team’s result is locked). Disqualify a cheating team from its row with a reason: it gets no rank or winnings and no refund. Complete the match once every winner is paid.'
   },
   completed: { tone: 'done', text: 'This match is completed. Every winner was paid and the leaderboard is read-only.' },
-  cancelled: { tone: 'warn', text: 'This match was cancelled and every team was refunded. There is no leaderboard to enter.' }
+  cancelled: { tone: 'warn', text: 'This match was cancelled before results were entered and every team was refunded. There is no leaderboard.' },
+  voided: {
+    tone: 'warn',
+    text: 'This match was voided after play. Disqualified teams forfeited their entry fee; every other team was refunded and its result is marked void. Nothing here can change.'
+  }
 };
 
 export default function LeaderboardPage() {
@@ -59,8 +66,10 @@ export default function LeaderboardPage() {
   const valid = isObjectId(matchId);
   const matchQ = useGetMatchQuery(matchId, { skip: !valid });
   const match = matchQ.data;
-  // The board exists only from processing on (the backend builds it then).
-  const hasBoard = match?.status === 'processing' || match?.status === 'completed';
+  // The board exists only from processing on (the backend builds it then);
+  // a match voided from processing keeps it, with refunded teams marked void.
+  const voidedBoard = cancelledFromOf(match) === 'processing';
+  const hasBoard = match?.status === 'processing' || match?.status === 'completed' || voidedBoard;
   const boardQ = useGetLeaderboardQuery(matchId, { skip: !valid || !hasBoard });
   const [updateTeam] = useUpdateLeaderboardTeamMutation();
 
@@ -90,7 +99,9 @@ export default function LeaderboardPage() {
         dirty,
         // Edited rows show a preview; saved rows show what the server stored.
         winnings: dirty
-          ? previewWinnings(match?.reward, r.eff.rank, r.eff.totalKills)
+          ? r.eff.dq
+            ? { cash: 0, bonus: 0, kills: 0, total: 0 }
+            : previewWinnings(match?.reward, r.eff.rank, r.eff.totalKills)
           : {
               cash: r.team.cashWin ?? 0,
               bonus: r.team.bonusWin ?? 0,
@@ -106,16 +117,17 @@ export default function LeaderboardPage() {
   const totals = rows.reduce(
     (a, r) => {
       const paid = r.team.isSettlementGenerated;
-      const counts = !paid && !r.team.isDisqualified;
+      const counts = !paid && !r.eff.dq;
       return {
         kills: a.kills + r.eff.totalKills,
         players: a.players + (r.team.players?.length ?? 0),
         unpaid: a.unpaid + (counts ? r.winnings.total : 0),
         paid: a.paid + (paid ? payoutOf(r.team) : 0),
-        ranked: a.ranked + (r.eff.rank ? 1 : 0)
+        ranked: a.ranked + (r.eff.rank ? 1 : 0),
+        dq: a.dq + (r.eff.dq ? 1 : 0)
       };
     },
-    { kills: 0, players: 0, unpaid: 0, paid: 0, ranked: 0 }
+    { kills: 0, players: 0, unpaid: 0, paid: 0, ranked: 0, dq: 0 }
   );
   const budget = match?.wallet?.balance ?? 0;
   const overBudget = totals.unpaid > budget;
@@ -142,6 +154,14 @@ export default function LeaderboardPage() {
     setServerErrors(({ [id]: _drop, ...rest }) => rest);
   };
 
+  /** What a successful save of this row did, for the flash. */
+  const savedText = (row) =>
+    isDisqualifying(row.team, row.draft)
+      ? `Disqualified ${teamLabel(row.team)}. They get the reason on Telegram when the match is completed.`
+      : isReinstating(row.team, row.draft)
+        ? `Reinstated ${teamLabel(row.team)}.`
+        : `Saved ${teamLabel(row.team)}.`;
+
   /** Saves one row; returns true on success. */
   const saveRow = async (row) => {
     try {
@@ -156,7 +176,8 @@ export default function LeaderboardPage() {
 
   const onSaveOne = async (row) => {
     setSaving(row.team._id);
-    if (await saveRow(row)) ok(`Saved ${teamLabel(row.team)}.`);
+    const text = savedText(row);
+    if (await saveRow(row)) ok(text);
     setSaving(null);
   };
 
@@ -192,7 +213,7 @@ export default function LeaderboardPage() {
   if (matchQ.isLoading) return <LoadingState label="Loading match" />;
   if (matchQ.error || !match) return <ErrorState error={matchQ.error} onRetry={matchQ.refetch} className="hud border border-line bg-surface" />;
 
-  const stage = STAGE[match.status] ?? STAGE.open;
+  const stage = voidedBoard ? STAGE.voided : (STAGE[match.status] ?? STAGE.open);
   const showBoard = hasBoard;
 
   return (
@@ -207,7 +228,7 @@ export default function LeaderboardPage() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <StatusBadge status={match.status} />
+              <StatusBadge status={match.status} match={match} />
               <span className="font-mono text-xs break-all text-muted">{match.matchId}</span>
             </div>
             <h1 className="mt-2 text-4xl leading-[0.9] break-words sm:text-5xl">{match.title}</h1>
@@ -245,11 +266,12 @@ export default function LeaderboardPage() {
           <dl className="mt-5 grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
             <Tile label="Teams on board">
               {teams.length}
-              <span className="text-sm text-muted"> / {match.filledSlots}</span>
+              {!voidedBoard && <span className="text-sm text-muted"> / {match.filledSlots}</span>}
             </Tile>
             <Tile label="Ranked">
               {totals.ranked}
-              <span className="text-sm text-muted"> / {teams.length}</span>
+              <span className="text-sm text-muted"> / {teams.length - totals.dq}</span>
+              {totals.dq > 0 && <span className="mt-1 block text-xs font-normal text-brand">{totals.dq} disqualified</span>}
             </Tile>
             <Tile label="Kills" warn={tooManyKills}>
               {totals.kills}
@@ -294,7 +316,7 @@ export default function LeaderboardPage() {
             <EmptyState
               icon={ListOrdered}
               title="No teams on the board"
-              text="Nobody was registered when this match moved to processing."
+              text={voidedBoard ? 'Nobody was on the board when this match was voided.' : 'Nobody was registered when this match moved to processing.'}
             />
           ) : (
             <ul className="divide-y divide-line">
@@ -358,6 +380,7 @@ export default function LeaderboardPage() {
           open
           match={match}
           unpaidWinners={unpaidCount}
+          disqualified={teams.filter((t) => t.isDisqualified).length}
           onClose={() => setDialog(null)}
           onDone={(next) => {
             setDialog(null);

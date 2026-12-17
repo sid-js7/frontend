@@ -17,17 +17,11 @@ import WalletDetail from '../components/WalletDetail';
 import { money, ownerLabel, SYSTEM_ORDER, WALLET_TYPE_HINT, WALLET_TYPE_LABEL, walletName } from '../utils/wallet.util';
 
 const PAGE_SIZE = 25;
-const control = 'h-8 border border-line bg-bg px-2 text-xs focus:border-brand focus:outline-none';
 
 const PLAYER_TYPES = [
   { value: '', label: 'Cash + bonus' },
   { value: 'user_cash', label: 'Cash' },
   { value: 'user_bonus', label: 'Bonus' }
-];
-const STATUS_OPTIONS = [
-  { value: '', label: 'Any status' },
-  { value: 'active', label: 'Active' },
-  { value: 'blocked', label: 'Blocked' }
 ];
 
 /**
@@ -158,7 +152,6 @@ function SystemStrip({ selected, onSelect }) {
 
 function PlayerWallets({ selected, onSelect, className }) {
   const [walletType, setWalletType] = useState('');
-  const [status, setStatus] = useState('');
   const [ownerInput, setOwnerInput] = useState('');
   const [owner, setOwner] = useState('');
   const [ownerError, setOwnerError] = useState(null);
@@ -167,7 +160,6 @@ function PlayerWallets({ selected, onSelect, className }) {
   const { data, error, isLoading, isFetching, refetch } = useListWalletsQuery({
     ownerType: 'user',
     walletType,
-    status,
     owner,
     page,
     limit: PAGE_SIZE
@@ -200,16 +192,6 @@ function PlayerWallets({ selected, onSelect, className }) {
       <div className="shrink-0 space-y-2 border-b border-line bg-surface-2/40 px-4 py-2.5">
         <div className="flex flex-wrap items-center gap-2">
           <ButtonGroup size="sm" label="Wallet type" options={PLAYER_TYPES} value={walletType} onChange={(v) => filter(() => setWalletType(v))} />
-          <label htmlFor="wallet-status" className="sr-only">
-            Status
-          </label>
-          <select id="wallet-status" value={status} onChange={(e) => filter(() => setStatus(e.target.value))} className={control}>
-            {STATUS_OPTIONS.map((o) => (
-              <option key={o.value} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
         </div>
         <form onSubmit={onFind} role="search" className="flex items-center border border-line bg-bg">
           <Search size={14} className="ml-2.5 shrink-0 text-muted" />
@@ -272,7 +254,6 @@ function PlayerWallets({ selected, onSelect, className }) {
                       <span className="block truncate text-sm font-semibold">{ownerLabel(w)}</span>
                       <span className="block truncate text-[0.6875rem] text-muted">
                         {walletName(w)}
-                        {w.status === 'blocked' && <span className="ml-1.5 font-semibold text-brand uppercase">· blocked</span>}
                       </span>
                     </span>
                     <span className="shrink-0 font-semibold tabular-nums">{money(w.balance)}</span>

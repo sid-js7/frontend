@@ -1,5 +1,5 @@
 import { CalendarClock, Gamepad2, Gift, ImageIcon, Loader2, Lock, Plus, Save, Ticket } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 
 import { Field, Segmented } from '@/features/admin/components/form';
 import Panel from '@/features/admin/components/Panel';
@@ -21,7 +21,15 @@ import {
   TITLE_MAX
 } from '../config/match.config';
 import { formatINR, toLocalInput, toPaise } from '../utils/format';
-import { normalizeMatchForm, playersFor, prizePoolOf, validateMatchForm } from '../utils/matchForm';
+import {
+  normalizeMatchForm,
+  playersFor,
+  PRIZE_COVER_FIELDS,
+  prizeCoverError,
+  prizePoolOf,
+  toUpdatePayload,
+  validateMatchForm
+} from '../utils/matchForm';
 import ImagePicker from './ImagePicker';
 import RewardsEditor from './RewardsEditor';
 
@@ -45,7 +53,15 @@ export default function MatchForm({ initial, mode = 'create', locked = false, on
   const imageError = !isEdit && (submitted || image) ? imageFileError(image) : null;
 
   const checkClose = !isEdit || form.registrationClose !== initial.registrationClose;
-  const errors = useMemo(() => (submitted ? validateMatchForm(form, { checkClose }) : {}), [form, submitted, checkClose]);
+  // The backend checks the prize cover on create, and on edit only when fees, slots or prizes change.
+  const checkCover = useMemo(
+    () => !isEdit || Object.keys(toUpdatePayload(form, initial)).some((k) => PRIZE_COVER_FIELDS.includes(k)),
+    [isEdit, form, initial]
+  );
+  const errors = useMemo(
+    () => (submitted ? validateMatchForm(form, { checkClose, checkCover }) : {}),
+    [form, submitted, checkClose, checkCover]
+  );
 
   // Server-side setup issues (422 details) shown on the matching field.
   const serverFields = useMemo(() => {
@@ -57,6 +73,15 @@ export default function MatchForm({ initial, mode = 'create', locked = false, on
     return out;
   }, [serverError]);
   const err = (k) => errors[k] ?? serverFields[k];
+
+  // Bring a server refusal into view: the field it names (e.g. the prize cover error on
+  // "Teams needed to start"), else the alert at the top of the form.
+  useEffect(() => {
+    if (!serverError) return;
+    requestAnimationFrame(() =>
+      (document.querySelector('[aria-invalid="true"]') ?? document.querySelector('[role="alert"]'))?.scrollIntoView({ block: 'center' })
+    );
+  }, [serverError]);
 
   const set = (patch) => {
     onEdit?.();
@@ -70,11 +95,12 @@ export default function MatchForm({ initial, mode = 'create', locked = false, on
   const pool = prizePoolOf(form);
   const fullCollection = entry * slots;
   const minCollection = entry * Math.min(required || slots, slots);
+  const coverProblem = prizeCoverError(form);
 
   const submit = async (e) => {
     e.preventDefault();
     setSubmitted(true);
-    const found = validateMatchForm(form, { checkClose });
+    const found = validateMatchForm(form, { checkClose, checkCover });
     if (Object.keys(found).length || (!isEdit && imageFileError(image))) {
       requestAnimationFrame(() => document.querySelector('[aria-invalid="true"], [role="alert"]')?.scrollIntoView({ block: 'center' }));
       return;
@@ -305,10 +331,21 @@ export default function MatchForm({ initial, mode = 'create', locked = false, on
                 the match is cancelled.
               </p>
             )}
-            {entry > 0 && pool > minCollection && (
+            {coverProblem && (
               <p className="mt-4 border-l-2 border-brand bg-brand/10 px-3 py-2 text-xs text-fg/80">
-                Paid matches can only pay out what teams paid in. If only {required || slots} teams join, the match holds{' '}
-                {formatINR(minCollection)} — less than the {formatINR(pool)} prize pool, so some winnings could be refused.
+                {checkCover ? (
+                  <>
+                    A paid match must cover its prize pool with the fees of the teams needed to start. {required} teams ×{' '}
+                    {formatINR(entry)} = {formatINR(minCollection)}, less than the {formatINR(pool)} prize pool, so it can&apos;t be
+                    saved. Raise the entry fee or the teams needed, or lower the prizes.
+                  </>
+                ) : (
+                  <>
+                    This match was set up before the prize cover rule: {required} teams × {formatINR(entry)} ={' '}
+                    {formatINR(minCollection)}, less than the {formatINR(pool)} prize pool. Starting it is refused unless the fees
+                    collected cover the pool; raise the teams needed, or cancel it to refund the players.
+                  </>
+                )}
               </p>
             )}
 

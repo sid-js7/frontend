@@ -34,9 +34,9 @@ export const walletsApi = api.injectEndpoints({
 
     /** GET /app/wallet — newest first, exact filters. */
     listWallets: build.query({
-      query: ({ page = 1, limit = 20, walletType, accountType, ownerType, owner, status } = {}) => ({
+      query: ({ page = 1, limit = 20, walletType, accountType, ownerType, owner } = {}) => ({
         url: '/app/wallet',
-        params: compact({ page, limit, walletType, accountType, ownerType, owner, status })
+        params: compact({ page, limit, walletType, accountType, ownerType, owner })
       }),
       transformResponse: unwrapPage,
       providesTags: (res) => [{ type: 'Wallet', id: 'LIST' }, ...(res?.items ?? []).map((w) => ({ type: 'Wallet', id: w._id }))]

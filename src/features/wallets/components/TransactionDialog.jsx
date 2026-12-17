@@ -9,7 +9,7 @@ import Button from '@/shared/components/ui/Button';
 import { useGetTransactionQuery } from '../api/walletsApi';
 import { ACCOUNT_LABEL, entryChange, EVENT_LABEL, money, ownerLabel, signedMoney, walletName } from '../utils/wallet.util';
 
-const REF_LABEL = { Payment: 'Deposit', Withdrawal: 'Withdrawal', Match: 'Match', Registration: 'Registration', Leaderboard: 'Leaderboard team', Referral: 'Referral', User: 'Player' };
+const REF_LABEL = { Payment: 'Deposit', Withdrawal: 'Withdrawal', Match: 'Match', Registration: 'Registration', Leaderboard: 'Leaderboard team', Referral: 'Referral', User: 'Player', Settlement: 'Razorpay settlement' };
 
 /**
  * One ledger transaction (GET /app/transaction/:id): every entry with its
@@ -42,7 +42,9 @@ const refLink = (tx) =>
       ? { to: `/admin/payments?id=${tx.refId}`, label: 'Open deposit' }
       : tx.refType === 'Withdrawal'
         ? { to: `/admin/withdrawals?status=all&id=${tx.refId}`, label: 'Open withdrawal' }
-      : null;
+        : tx.refType === 'Settlement'
+          ? { to: '/admin/settlements', label: 'Open settlements' }
+          : null;
 
 /** The transaction itself (loading / error / body), for a dialog or a side panel. */
 export function TransactionView({ id, onOpenWallet }) {

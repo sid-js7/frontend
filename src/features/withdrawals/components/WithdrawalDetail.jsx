@@ -29,7 +29,7 @@ import { MarkPaidDialog, RejectWithdrawalDialog } from './WithdrawalDialogs';
 import WithdrawalStatus from './WithdrawalStatus';
 
 const CLAIM_HINT = {
-  PLATFORM_CASH_LOW: 'Record the money added to the business account as owner capital (Wallets), then claim again.',
+  PLATFORM_CASH_LOW: 'Deposits stay in gateway cash until Razorpay settles them to the bank. Wait for the next settlement (check Settlements), or record money you added to the business account as owner capital, then try again.',
   PLAYER_BANNED: 'Reject it, or unban the player first.'
 };
 
@@ -125,6 +125,13 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
             <p className="mt-0.5 font-display text-xl font-bold break-all">
               <CopyText value={w.upi} label="UPI id" wrap />
             </p>
+            {/* Saved by the player with the UPI ID; compare with the payee name the UPI app shows. */}
+            <p className="mt-2 text-[0.6875rem] tracking-wide text-muted uppercase">Name on UPI</p>
+            {w.upiName ? (
+              <p className="mt-0.5 font-semibold break-words">{w.upiName}</p>
+            ) : (
+              <p className="mt-0.5 text-xs text-warn">Not given. The player saved this UPI ID before names were asked for.</p>
+            )}
             {w.upiChangedSinceRequest && (
               <p className="mt-1.5 flex items-start gap-1.5 text-xs text-warn">
                 <AlertTriangle size={13} className="mt-0.5 shrink-0" />
@@ -186,7 +193,7 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
           {w.status === 'requested' && (
             <Actions>
               <PrimaryBtn
-                onClick={() => run(claim, 'Claimed. Send the money by UPI, then mark it paid with the reference.')}
+                onClick={() => run(claim, 'Claimed, and the amount set aside from platform cash. Send the money by UPI, then mark it paid with the reference.')}
                 disabled={busy}
                 icon={claimState.isLoading ? Loader2 : Hand}
                 spin={claimState.isLoading}
@@ -197,8 +204,8 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
                 Reject
               </SecondaryBtn>
               <Help>
-                Claiming makes it yours so no one else pays it too. It is refused if the player is banned or the ledger’s platform
-                cash can’t cover it.
+                Claiming makes it yours so no one else pays it too, and sets the amount aside from platform cash. It is refused if the
+                player is banned or platform cash can’t cover it.
               </Help>
             </Actions>
           )}
@@ -210,6 +217,16 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
                   <li>
                     Send <b>{money(w.amount)}</b> to <span className="font-mono">{w.upi}</span> from the business account.
                   </li>
+                  <li>
+                    {w.upiName ? (
+                      <>
+                        Before you pay, check the payee name your UPI app shows matches <b>{w.upiName}</b>. If it does not, release
+                        or reject it.
+                      </>
+                    ) : (
+                      <>The player gave no name for this UPI ID: check the payee name your UPI app shows is theirs.</>
+                    )}
+                  </li>
                   <li>Copy the UPI reference (RRN) or UTR from the bank app.</li>
                   <li>Mark it paid with that reference.</li>
                 </ol>
@@ -217,7 +234,7 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
                   Mark paid
                 </PrimaryBtn>
                 <SecondaryBtn
-                  onClick={() => run(release, 'Released back to the queue, unpaid.')}
+                  onClick={() => run(release, 'Released back to the queue, unpaid. The set-aside cash went back to platform cash.')}
                   disabled={busy}
                   icon={releaseState.isLoading ? Loader2 : Undo2}
                   spin={releaseState.isLoading}
@@ -280,7 +297,9 @@ export default function WithdrawalDetail({ withdrawalId, now, onFlash, className
           <div className="flex flex-wrap gap-x-4 gap-y-1">
             {[
               ['Hold', w.holdTransactionId],
+              ['Cash set aside', w.reserveTransactionId],
               ['Payout', w.payoutTransactionId],
+              ['Cash released', w.unreserveTransactionId],
               ['Refund', w.refundTransactionId]
             ]
               .filter(([, id]) => id)

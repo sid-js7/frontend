@@ -35,7 +35,8 @@ const REF_OPTIONS = [
   { value: 'Registration', label: 'Registrations' },
   { value: 'Leaderboard', label: 'Leaderboard teams' },
   { value: 'Referral', label: 'Referrals' },
-  { value: 'User', label: 'Players' }
+  { value: 'User', label: 'Players' },
+  { value: 'Settlement', label: 'Razorpay settlements' }
 ];
 
 /** "Find by" → the backend filter it sets (each takes a 24-char id). */
@@ -50,10 +51,14 @@ const EVENT_TONE = {
   withdrawal: 'bg-brand/10 text-brand',
   withdrawal_payout: 'bg-brand/10 text-brand',
   withdrawal_refund: 'bg-warn/10 text-warn',
+  withdrawal_reserve: 'bg-surface-2 text-muted',
+  withdrawal_reserve_release: 'bg-surface-2 text-muted',
+  settlement: 'bg-up/10 text-up',
   bonus: 'bg-gold/15 text-gold',
   tournament_entry: 'bg-[var(--series-1)]/15 text-[var(--series-1)]',
   tournament_winnings: 'bg-up/10 text-up',
   tournament_refund: 'bg-warn/10 text-warn',
+  tournament_forfeit: 'bg-brand/10 text-brand',
   reversal: 'bg-brand/10 text-brand'
 };
 

@@ -71,6 +71,20 @@ export const paymentsApi = api.injectEndpoints({
       invalidatesTags: (res) => syncTags(res)
     }),
 
+    /**
+     * POST /app/payment/:id/review { decision: 'credit' | 'reject', note } —
+     * resolves a deposit held for manual review after asking Razorpay again.
+     * Credit needs Razorpay to confirm the full captured payment (else 400,
+     * reason GATEWAY_NOT_CONFIRMED); reject needs it not to (else 409, reason
+     * GATEWAY_CONFIRMED). → { outcome, payment, newBalance, telegramId, message }
+     */
+    resolveReview: build.mutation({
+      query: ({ id, decision, note }) => ({ url: `/app/payment/${idPath(id)}/review`, method: 'POST', body: { decision, note } }),
+      transformResponse: withMessage,
+      // A refusal still means Razorpay was asked: the deposit may have changed.
+      invalidatesTags: (res, _e, { id }) => (res ? syncTags(res) : [{ type: 'Payment', id }, { type: 'Payment', id: 'LIST' }])
+    }),
+
     /** GET /app/payment/gateway/:linkId — the link exactly as Razorpay reports it now. */
     getGatewayLink: build.query({
       query: (linkId) => `/app/payment/gateway/${linkPath(linkId)}`,
@@ -92,6 +106,7 @@ export const {
   useListPaymentsQuery,
   useGetPaymentQuery,
   useSyncPaymentMutation,
+  useResolveReviewMutation,
   useGetGatewayLinkQuery,
   useLazyGetGatewayLinkQuery,
   useSyncGatewayLinkMutation

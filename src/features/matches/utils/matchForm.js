@@ -1,5 +1,5 @@
 import { MAX_PAISE, MAX_REWARDS, mapsFor, modesFor, slotsFor, TEAM_SIZE, TITLE_MAX } from '../config/match.config';
-import { fromLocalInput, fromPaise, toLocalInput, toPaise } from './format';
+import { formatINR, fromLocalInput, fromPaise, toLocalInput, toPaise } from './format';
 
 let keySeq = 0;
 const key = () => `r${++keySeq}`;
@@ -103,7 +103,30 @@ function moneyError(value, { required = true } = {}) {
  * `checkClose`: whether the close time must be in the future (always on
  * create; on edit only when it changed, like the backend).
  */
-export function validateMatchForm(form, { now = Date.now(), checkClose = true } = {}) {
+/**
+ * The backend's prize cover rule (MatchService #resolveSetup): a paid match
+ * starts with at least its required teams, so their fees must cover the
+ * prize pool. Same wording as the server's error on `requiredSlot`.
+ */
+export function prizeCoverError(form) {
+  const fee = String(form.entryFee).trim();
+  const required = Number(form.requiredSlot);
+  if (!isMoney(fee) || !Number.isInteger(required) || required < 1) return null;
+  const entryFee = toPaise(fee);
+  const minimumFees = required * entryFee;
+  const pool = prizePoolOf(form);
+  if (entryFee <= 0 || minimumFees >= pool) return null;
+  return `Required slots × entry fee (${formatINR(minimumFees)}) must cover the prize pool (${formatINR(pool)}). Raise the entry fee or required slots, or lower the rewards.`;
+}
+
+/** Payload fields that change the fees or the prize pool (MatchService #PRIZE_COVER_FIELDS). */
+export const PRIZE_COVER_FIELDS = ['game', 'mode', 'map', 'teamFormat', 'entryFee', 'requiredSlot', 'reward'];
+
+/**
+ * `checkCover`: apply the prize cover rule. The backend checks it on create,
+ * and on edit only when a field in PRIZE_COVER_FIELDS changes.
+ */
+export function validateMatchForm(form, { now = Date.now(), checkClose = true, checkCover = true } = {}) {
   const e = {};
   const title = form.title.trim();
   if (!title) e.title = 'Give the match a name players will recognise.';
@@ -124,6 +147,7 @@ export function validateMatchForm(form, { now = Date.now(), checkClose = true } 
   const required = Number(form.requiredSlot);
   if (!Number.isInteger(required) || required < 1) e.requiredSlot = 'Enter how many teams must join before you can start (1 or more).';
   else if (slots && required > slots) e.requiredSlot = `This lobby has ${slots} slots — required can't be more.`;
+  else if (checkCover && prizeCoverError(form)) e.requiredSlot = prizeCoverError(form);
 
   const close = fromLocalInput(form.registrationClose);
   const start = fromLocalInput(form.matchStart);

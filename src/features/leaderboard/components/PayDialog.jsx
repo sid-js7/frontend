@@ -128,7 +128,8 @@ export default function PayDialog({ matchId, teams, open, onClose, onDone }) {
               match&apos;s prize pool. Each winner gets a Telegram message with their rank and winnings.
             </p>
             <FormAlert tone="warn" title="Results lock once paid">
-              A paid team&apos;s rank and kills can&apos;t be changed afterwards, and the payment can&apos;t be undone here.
+              A paid team&apos;s rank and kills can&apos;t be changed afterwards, and the payment can&apos;t be undone here. Once
+              any team is paid, the match can no longer be voided: disqualify any cheating team first.
             </FormAlert>
           </>
         )}
