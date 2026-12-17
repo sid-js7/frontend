@@ -1,5 +1,7 @@
 # Serves the built GraxArena site with automatic HTTPS (Let's Encrypt).
 # SITE_DOMAIN comes from docker-compose.yml, which defaults it to graxarena.com.
+# Also imported by the logging server's Caddyfile (logging/Caddyfile), which
+# serves this site next to Grafana; there SITE_DOMAIN comes from logging/.env.
 
 {$SITE_DOMAIN} {
 	encode zstd gzip
