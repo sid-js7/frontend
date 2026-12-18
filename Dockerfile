@@ -3,23 +3,25 @@ FROM node:22-alpine AS builder
 WORKDIR /ui
 
 COPY package*.json ./
-RUN npm ci
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 COPY . .
 
-# Public build-time values (baked into the JS bundle by Vite).
 ARG VITE_API_URL
 ARG VITE_TELEGRAM_BOT_URL
 ARG VITE_SUPPORT_EMAIL
-# Where match images are served from (S3 bucket or CDN); allowed in the CSP img-src.
 ARG VITE_IMAGE_BASE_URL
 
 ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_TELEGRAM_BOT_URL=$VITE_TELEGRAM_BOT_URL
 ENV VITE_SUPPORT_EMAIL=$VITE_SUPPORT_EMAIL
 ENV VITE_IMAGE_BASE_URL=$VITE_IMAGE_BASE_URL
+ENV NODE_OPTIONS="--max-old-space-size=1536"
 
 RUN npm run build
 
-# Copies the built site into the shared volume mounted at /output, then exits.
-CMD ["sh", "-c", "rm -rf /output/* && cp -r /ui/dist/. /output/"]
+FROM alpine:3.20 AS exporter
+WORKDIR /ui
+COPY --from=builder /ui/dist ./dist
+VOLUME ["/output"]
+CMD ["sh", "-c", "rm -rf /output/* /output/.[!.]* && cp -a /ui/dist/. /output/"]
