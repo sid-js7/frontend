@@ -16,7 +16,8 @@ ENV VITE_API_URL=$VITE_API_URL
 ENV VITE_TELEGRAM_BOT_URL=$VITE_TELEGRAM_BOT_URL
 ENV VITE_SUPPORT_EMAIL=$VITE_SUPPORT_EMAIL
 ENV VITE_IMAGE_BASE_URL=$VITE_IMAGE_BASE_URL
-ENV NODE_OPTIONS="--max-old-space-size=1536"
+# Keep Node small: the build shares the server with running containers (Loki, Grafana...).
+ENV NODE_OPTIONS="--max-old-space-size=512"
 
 RUN npm run build
 
