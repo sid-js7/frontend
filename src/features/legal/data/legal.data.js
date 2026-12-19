@@ -217,9 +217,7 @@ export const LEGAL_DOCS = {
     summary: [
       'No KYC documents. We never ask for Aadhaar, PAN, passport, voter ID or selfies.',
       'We collect only your Telegram details, email, in-game IDs and a UPI ID for withdrawals.',
-      'Payments are handled by RBI-regulated payment gateways. We never see or store your card number, UPI PIN or bank passwords.',
-      'No advertising trackers or analytics cookies. We never sell or rent your data.',
-      'You can view, correct or delete your data at any time by writing to us.'
+      'No advertising trackers or analytics cookies. We never sell or rent your data.'
     ],
     sections: [
       {

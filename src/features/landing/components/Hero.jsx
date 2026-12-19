@@ -194,7 +194,7 @@ export default function Hero() {
             </div>
             <p data-h="fade" className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-xs text-muted sm:justify-start">
               <span>
-                Opens <span className="font-semibold text-fg">{botHandle}</span> · No app needed · 18+
+                Opens <span className="font-semibold text-fg">{botHandle}</span> · No app needed
               </span>
               <Link to="/#how-it-works" className="inline-flex items-center gap-1 font-semibold text-fg hover:text-brand sm:hidden">
                 How it works <ArrowDown size={13} />

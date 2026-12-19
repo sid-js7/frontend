@@ -17,7 +17,7 @@ import {
  * Landing copy. Only claims the product backs up: matches run in the Telegram
  * bot, entry fees come from the cash/bonus wallet, results are verified by
  * admins, prizes pay for placement and kills, withdrawals go out by UPI.
- * No sample lobbies or demo numbers: live lobbies are listed in the bot.
+ * No made-up lobbies or numbers: the only ones shown are in real bot screenshots (STEPS).
  */
 
 export const TICKER = [
@@ -79,19 +79,36 @@ export const LOBBY_FACTS = [
   }
 ];
 
+/**
+ * The bot in four steps, each with a real screenshot from public/bot
+ * (`<screen>-600.webp` and `-900.webp`, 900 × 1430). To replace one, crop to the
+ * chat only: below Telegram's header, above the message box, no status bar.
+ */
 export const STEPS = [
-  { title: 'Start the bot', text: 'Open the GraxArena bot on Telegram and register. No app to install.' },
-  { title: 'Link your game ID', text: 'Add your BGMI or Free Fire ID so every result is credited to the right player.' },
-  { title: 'Join a lobby', text: 'Lock a slot. Room ID and password drop in the chat before start.' },
-  { title: 'Win & withdraw', text: 'Results are verified, winnings hit your wallet, withdraw by UPI.' }
-];
-
-/** Illustrative bot conversation (no real room IDs or amounts). */
-export const CHAT = [
-  { me: true, text: 'Join lobby 🎯' },
-  { text: 'Slot booked ✅ Entry fee paid from your wallet.' },
-  { text: 'Room details are here: Room ID •••••• · Password ••••. Good luck, squad!' },
-  { text: 'Results verified 🏆', prize: 'Winnings added to your wallet.' }
+  {
+    title: 'Start the bot',
+    text: 'Open it on Telegram, register and link your BGMI or Free Fire ID. There is no app to install.',
+    screen: '/bot/home',
+    alt: 'Bot home screen: a verified player with 2 game IDs linked, and buttons for Join Tournament, My Matches, Wallet, Tutorial, Profile, Refer & Earn, Support and Join Channel.'
+  },
+  {
+    title: 'Pick a match',
+    text: 'Every open match shows its entry fee. Switch between games, or list the free ones only.',
+    screen: '/bot/lobbies',
+    alt: 'Join Tournament screen: three open BGMI matches, one free, one for ₹50 and one for ₹100, with buttons to switch to Free Fire or show free matches only.'
+  },
+  {
+    title: 'Check it and join',
+    text: 'See slots, prizes and start time, then tap Join. The room ID and password arrive in the chat before the match.',
+    screen: '/bot/match',
+    alt: 'Match screen for Sunday Night War: BGMI squad TDM, free entry, 2 slots left, ₹50 prize pool, closing and start times, and a Join button.'
+  },
+  {
+    title: 'Win and withdraw',
+    text: 'Once results are verified, winnings land in your wallet as cash. Withdraw them to your UPI ID.',
+    screen: '/bot/wallet',
+    alt: 'Battle Wallet screen: total balance split into cash and bonus, with buttons for Deposit, Withdraw, Transactions, My Deposits and My Withdrawals.'
+  }
 ];
 
 /** Result pipeline shown in the big "verified results" card. */

@@ -87,7 +87,7 @@ export default function LegalPage({ docKey }) {
         </div>
       )}
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-4 sm:px-6 lg:grid-cols-[260px_1fr] lg:px-8">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 pb-14 sm:px-6 sm:pb-20 lg:grid-cols-[260px_minmax(0,1fr)] lg:px-8">
         <aside className="lg:sticky lg:top-24 lg:self-start">
           <nav aria-label="On this page" className="border border-line bg-surface p-5">
             <p className="font-display text-sm font-bold tracking-[0.25em] text-brand uppercase">On this page</p>
@@ -137,8 +137,9 @@ export default function LegalPage({ docKey }) {
               ))}
               {s.table && (
                 <div className="mb-4 overflow-x-auto border border-line">
-                  <table className="w-full min-w-[560px] text-left text-sm">
-                    <thead className="bg-surface">
+                  {/* Phones: each row stacks into a labelled block. From `sm` up: a normal table. */}
+                  <table className="block w-full text-left text-sm sm:table sm:min-w-[560px]">
+                    <thead className="hidden bg-surface sm:table-header-group">
                       <tr>
                         {s.table.head.map((h) => (
                           <th key={h} scope="col" className="border-b border-line px-4 py-3 font-semibold text-fg">
@@ -147,16 +148,21 @@ export default function LegalPage({ docKey }) {
                         ))}
                       </tr>
                     </thead>
-                    <tbody>
+                    <tbody className="block sm:table-row-group">
                       {s.table.rows.map((row) => (
-                        <tr key={row[0]} className="border-b border-line last:border-b-0 align-top">
+                        <tr key={row[0]} className="block border-b border-line align-top last:border-b-0 sm:table-row">
                           {row.map((cell, ci) =>
                             ci === 0 ? (
-                              <th key={ci} scope="row" className="px-4 py-3 font-medium text-fg">
+                              <th
+                                key={ci}
+                                scope="row"
+                                className="block bg-surface px-4 py-3 font-semibold text-fg sm:table-cell sm:bg-transparent sm:font-medium"
+                              >
                                 {cell}
                               </th>
                             ) : (
-                              <td key={ci} className="px-4 py-3 leading-relaxed text-muted">
+                              <td key={ci} className="block px-4 py-3 leading-relaxed text-muted sm:table-cell">
+                                <span className="mb-0.5 block text-xs font-semibold text-fg sm:hidden">{s.table.head[ci]}</span>
                                 {cell}
                               </td>
                             )
@@ -179,16 +185,6 @@ export default function LegalPage({ docKey }) {
               ))}
             </section>
           ))}
-
-          <div className="mt-12 border border-brand bg-brand/5 p-6">
-            <p className="!mb-0 text-sm">
-              Questions about this policy?{' '}
-              <Link to="/contact" className="font-semibold text-brand hover:underline">
-                Contact us
-              </Link>{' '}
-              or email <span className="text-fg">{SITE.supportEmail}</span>.
-            </p>
-          </div>
         </article>
       </div>
     </div>
