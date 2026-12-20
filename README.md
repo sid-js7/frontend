@@ -13,7 +13,7 @@ React 19 (JavaScript) · Vite · Tailwind CSS v4 · GSAP (+ ScrollTrigger, `@gsa
 cp .env.example .env   # adjust values
 npm install
 npm run dev            # http://localhost:5173
-npm run build          # production build in dist/
+npm run build          # production build in dist/ (VITE_API_URL must be https)
 npm run preview        # serve the build
 npm run lint
 ```
@@ -110,6 +110,23 @@ reset and sign-in links in emails default to `<origin>/admin/reset-password` and
 - **Results & payouts** (leaderboard, processing): save ranks and kills, then pay each winner
   (`PUT /app/match-settlement/:leaderboardId/settlement`; the winner gets a Telegram message). A paid team is locked.
   Only ranked teams can be paid, and the match can only be completed once every team with winnings is paid.
+
+## Search engines (SEO)
+
+`npm run build` writes the public pages as finished HTML (`scripts/prerender.mjs` renders
+`src/app/entry-prerender.jsx`), so Google and link previews see the text without running JavaScript. In the browser
+`main.jsx` hydrates that HTML. `/admin`, `/verification` and unknown URLs get `app.html`, an empty `noindex` page.
+
+- **Titles and descriptions**: `src/shared/config/seo.config.js`. A new public page needs an entry there, a route, and
+  `usePageMeta(PAGES.x)` in the page; the sitemap follows by itself. If its URL can be typed with a trailing slash, add
+  it to `@trailing` in the Caddyfile.
+- **Logo icon in Google results**: `public/favicon.ico` and `public/favicon-192.png`. Google does not read SVG icons,
+  so redo both when `favicon.svg` changes, and keep their names.
+- **Link preview picture**: `public/brand/graxarena-share.jpg`.
+- **Public pages must render the same in Node and in the browser**: no `window`, dates or random values while rendering
+  (effects are fine). An element hidden by a GSAP intro on first load gets `data-intro`, and its effect calls
+  `startIntro()`.
+- **Deploying a changed Caddyfile**: build first, then restart Caddy. It reads the file only when it starts.
 
 ## Animations
 

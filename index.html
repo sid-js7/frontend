@@ -5,11 +5,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="referrer" content="strict-origin-when-cross-origin" />
     <meta name="theme-color" content="#07070a" />
-    <meta
-      name="description"
-      content="GraxArena — competitive BGMI and Free Fire tournaments. Join through Telegram, play fair, win real rewards."
-    />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- page-meta:start (npm run build replaces this block with each page's tags, see src/shared/config/seo.config.js) -->
+    <title>GraxArena</title>
+    <!-- page-meta:end -->
+    <!-- Google does not read SVG icons, so the .ico and .png are what it shows in results. -->
+    <link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png" />
+    <link rel="icon" type="image/svg+xml" sizes="any" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/brand/graxarena-avatar-512.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -19,7 +21,6 @@
     />
     <!-- Applies the saved theme before first paint (external file so a strict CSP can block inline scripts). -->
     <script src="/theme-init.js"></script>
-    <title>GraxArena — Esports Tournaments</title>
   </head>
   <body>
     <noscript>GraxArena needs JavaScript enabled to run.</noscript>

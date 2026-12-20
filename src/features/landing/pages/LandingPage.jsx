@@ -1,6 +1,5 @@
-import { useEffect } from 'react';
-
-import { SITE } from '@/shared/config/site.config';
+import { PAGES } from '@/shared/config/seo.config';
+import { usePageMeta } from '@/shared/hooks/usePageMeta';
 
 import CallToAction from '../components/CallToAction';
 import Faq from '../components/Faq';
@@ -11,9 +10,7 @@ import HowItWorks from '../components/HowItWorks';
 import Lobbies from '../components/Lobbies';
 
 export default function LandingPage() {
-  useEffect(() => {
-    document.title = `${SITE.name} — Esports Tournaments for BGMI & Free Fire`;
-  }, []);
+  usePageMeta(PAGES.home);
 
   return (
     <>

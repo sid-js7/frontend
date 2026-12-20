@@ -1,6 +1,10 @@
 import Button from '@/shared/components/ui/Button';
+import { NOT_FOUND_PAGE } from '@/shared/config/seo.config';
+import { usePageMeta } from '@/shared/hooks/usePageMeta';
 
 export default function NotFoundPage() {
+  usePageMeta(NOT_FOUND_PAGE);
+
   return (
     <section className="bg-grid relative grid min-h-[75vh] place-items-center overflow-hidden px-4 text-center">
       <div>

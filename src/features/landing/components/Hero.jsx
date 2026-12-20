@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 
 import Button from '@/shared/components/ui/Button';
 import { SITE } from '@/shared/config/site.config';
-import { gsap, prefersLiteMotion, prefersReducedMotion, useGSAP } from '@/shared/lib/gsap';
+import { gsap, prefersLiteMotion, prefersReducedMotion, startIntro, useGSAP } from '@/shared/lib/gsap';
 
 import { STATS, TICKER } from '../data/landing.data';
 import HeroVisual from './HeroVisual';
@@ -60,6 +60,7 @@ export default function Hero() {
 
   useGSAP(
     () => {
+      startIntro();
       if (prefersReducedMotion()) return undefined;
       // Phones/tablets: the full intro, but no scroll-scrubbed parallax afterwards.
       const lite = prefersLiteMotion();
@@ -101,7 +102,7 @@ export default function Hero() {
 
   return (
     <>
-      <section ref={root} className="relative isolate overflow-hidden">
+      <section ref={root} data-intro className="relative isolate overflow-hidden">
         {/* ---- Stage ---- */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
           {/* phones/tablets: a soft glow plus one swaying spotlight without blur

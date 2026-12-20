@@ -400,7 +400,7 @@ function PaymentsPanel({ q, className }) {
 
             <dl className="border-y border-line py-1 text-sm">
               <Row label="Paid in" value={money(p.paid.amount)} strong />
-              <Row label="Gateway fee + tax" value={`− ${money(p.paid.fee + p.paid.tax)}`} />
+              <Row label="Gateway fee (incl. GST)" value={`− ${money(p.paid.fee)}`} />
               <Row label="Reached the platform" value={money(p.paid.net)} tone="text-up" />
               <Row label="Average deposit" value={money(p.paid.average)} />
             </dl>

@@ -1,0 +1,6 @@
+# Search engines may read the whole public site. /admin stays out of results
+# through its own noindex tag, which crawlers must be able to load to see.
+User-agent: *
+Allow: /
+
+Sitemap: https://graxarena.com/sitemap.xml

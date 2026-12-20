@@ -10,6 +10,6 @@
   }
   root.classList.toggle('dark', theme === 'dark');
   root.style.colorScheme = theme;
-  // Enables scroll-reveal styles only when JS runs and motion is allowed.
-  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('motion');
+  // Enables scroll-reveal and intro styles only when JS runs and motion is allowed.
+  if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) root.classList.add('motion', 'intro');
 })();

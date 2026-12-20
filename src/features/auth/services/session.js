@@ -24,6 +24,11 @@ async function requestRefresh() {
     throw { status: 0, message: 'Too many requests. Wait a moment and try again.' };
   }
 
+  // Server error (or the proxy while the API restarts): same, the session is still valid.
+  if (res.status >= 500) {
+    throw { status: 0, message: 'The server had a problem. Try again shortly.' };
+  }
+
   const body = await res.json().catch(() => null);
   const data = body?.data;
   if (!res.ok || typeof data?.accessToken !== 'string') {

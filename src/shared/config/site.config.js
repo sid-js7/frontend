@@ -25,6 +25,8 @@ const env = import.meta.env;
 
 export const SITE = Object.freeze({
   name: 'GraxArena',
+  /** The address Google should list (canonical links, sitemap). public/robots.txt has it too. */
+  url: 'https://graxarena.com',
   tagline: 'Squad up. Lock in. Top the board.',
   legalEntity: 'GraxArena',
   telegramBotUrl: safeUrl(env.VITE_TELEGRAM_BOT_URL, {

@@ -11,6 +11,13 @@ if (typeof document !== 'undefined' && document.fonts?.ready) {
 
 export { gsap, ScrollTrigger, useGSAP };
 
+/**
+ * Shows the `[data-intro]` element. Prerendered pages arrive with it hidden (see
+ * index.css), so the text does not show, vanish and fade in again. Call it first
+ * in the effect that plays the intro.
+ */
+export const startIntro = () => document.documentElement.classList.remove('intro');
+
 /** True when the user asked the OS to minimise motion. */
 export const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;

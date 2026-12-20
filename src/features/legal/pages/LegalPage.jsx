@@ -2,8 +2,9 @@ import { ShieldCheck } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
-import { SITE } from '@/shared/config/site.config';
-import { gsap, prefersReducedMotion, useGSAP } from '@/shared/lib/gsap';
+import { PAGES } from '@/shared/config/seo.config';
+import { usePageMeta } from '@/shared/hooks/usePageMeta';
+import { gsap, prefersReducedMotion, startIntro, useGSAP } from '@/shared/lib/gsap';
 
 import PageHeader from '@/shared/components/ui/PageHeader';
 
@@ -21,9 +22,7 @@ export default function LegalPage({ docKey }) {
   const root = useRef(null);
   const [active, setActive] = useState(doc.sections[0]?.id);
 
-  useEffect(() => {
-    document.title = `${doc.title} — ${SITE.name}`;
-  }, [doc]);
+  usePageMeta(PAGES[docKey]);
 
   // Highlight the section currently in view.
   useEffect(() => {
@@ -43,6 +42,7 @@ export default function LegalPage({ docKey }) {
 
   useGSAP(
     () => {
+      startIntro();
       gsap.to('[data-read-progress]', {
         scaleX: 1,
         ease: 'none',
@@ -122,7 +122,7 @@ export default function LegalPage({ docKey }) {
           </nav>
         </aside>
 
-        <article data-legal-body className="prose-legal max-w-3xl">
+        <article data-legal-body data-intro className="prose-legal max-w-3xl">
           {doc.sections.map((s, i) => (
             <section key={s.id} id={s.id} data-legal-section className="scroll-mt-28">
               <h2>

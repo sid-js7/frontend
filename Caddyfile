@@ -32,9 +32,26 @@
 	@netlify path /_headers
 	respond @netlify 404
 
-	# Single-page app: unknown paths load index.html and React Router takes over.
-	try_files {path} /index.html
+	# One address per page, so search engines do not see two copies: /terms/ goes to /terms.
+	@trailing path_regexp page ^/(contact|terms|[a-z-]+-policy)/$
+	redir @trailing /{re.page.1} permanent
+
+	# Staff pages and emailed links have no HTML file of their own: they get the
+	# empty app page (noindex) and React Router takes over.
+	@app path /admin /admin/* /verification /verification/
+	rewrite @app /app.html
+
+	# Public pages are built as files (scripts/prerender.mjs): /terms is terms.html.
+	try_files {path} {path}.html
 	file_server
+
+	# Any other address: the site's own "page not found" screen with a real 404
+	# status, so search engines drop it.
+	handle_errors {
+		header Cache-Control "no-cache"
+		rewrite * /app.html
+		file_server
+	}
 }
 
 # www goes to the main domain. Needs a DNS record for www too.

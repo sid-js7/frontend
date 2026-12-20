@@ -246,6 +246,20 @@ html.motion [data-reveal].in {
   transform: none;
 }
 
+/*
+ * Parts with a GSAP intro, hidden on first load until that intro starts
+ * (startIntro in shared/lib/gsap.js). Shown after 3s even if the app never loads.
+ */
+html.intro [data-intro] {
+  opacity: 0;
+  animation: intro-failsafe 0.3s 3s forwards;
+}
+@keyframes intro-failsafe {
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes marquee {
   to {
     transform: translateX(-50%);

@@ -75,6 +75,8 @@ export default defineConfig(({ mode }) => {
     preview: { port: 4173, headers: securityHeaders },
     build: {
       sourcemap: false
-    }
+    },
+    // Only for the prerender build: gsap/ScrollTrigger has no file extension, which Node cannot import.
+    ssr: { noExternal: ['gsap', '@gsap/react'] }
   };
 });

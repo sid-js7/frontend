@@ -1,8 +1,10 @@
 import { Clock, Mail, MessageCircle, ShieldAlert } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 
 import PageHeader from '@/shared/components/ui/PageHeader';
+import { PAGES } from '@/shared/config/seo.config';
 import { SITE } from '@/shared/config/site.config';
+import { usePageMeta } from '@/shared/hooks/usePageMeta';
 import { useReveal } from '@/shared/hooks/useReveal';
 
 const CHANNELS = [
@@ -32,10 +34,7 @@ const CHANNELS = [
 export default function ContactPage() {
   const root = useRef(null);
   useReveal(root);
-
-  useEffect(() => {
-    document.title = `Contact Us — ${SITE.name}`;
-  }, []);
+  usePageMeta(PAGES.contact);
 
   return (
     <div ref={root}>

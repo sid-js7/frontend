@@ -1,5 +1,4 @@
 import { lazy } from 'react';
-import { createBrowserRouter } from 'react-router-dom';
 
 import AdminLayout from '@/features/admin/layout/AdminLayout';
 import { GuestOnly, RequireAuth, RequireRole } from '@/features/auth/components/guards';
@@ -40,7 +39,8 @@ const SettlementsPage = lazy(() => import('@/features/settlements/pages/Settleme
 
 const soon = (path, title) => ({ path, element: <ComingSoonPage key={path} title={title} /> });
 
-export const router = createBrowserRouter([
+/** Used by main.jsx in the browser and by entry-prerender.jsx at build time. */
+export const routes = [
   {
     element: <MainLayout />,
     errorElement: <RouteError />,
@@ -122,4 +122,4 @@ export const router = createBrowserRouter([
       }
     ]
   }
-]);
+];
