@@ -50,6 +50,12 @@ src/
     payments/     /admin/payments — every Razorpay deposit (GET /app/payment, filters + search by deposit,
                   link or payment id); sync one with Razorpay to credit a missed webhook (the server
                   re-checks Razorpay and never credits twice).
+    broadcasts/   /admin/broadcasts (super admin only) — one Telegram message to every player (GET/POST
+                  /app/broadcast): title, text, optional image link or video ID (from the bot) and link buttons, with a preview; follow the
+                  progress, stop it, and see who received it, who blocked the bot and who failed
+                  (GET /app/broadcast/:id/players). Each form sends a fixed idempotencyKey, so a double submit sends once.
+                  The Message button on a player (POST /app/user/:id/message) uses the same form. Pictures from
+                  other sites can't be shown in the production preview (Content-Security-Policy), only opened.
     staff/        /admin/staff (super admin only) — add admins, disable/enable admin accounts
                   (no role changes or admin-initiated resets: staff use "Forgot password")
   shared/

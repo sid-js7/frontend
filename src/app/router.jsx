@@ -36,6 +36,7 @@ const ReferralsPage = lazy(() => import('@/features/referrals/pages/ReferralsPag
 const WithdrawalsPage = lazy(() => import('@/features/withdrawals/pages/WithdrawalsPage'));
 const FinancePage = lazy(() => import('@/features/finance/pages/FinancePage'));
 const SettlementsPage = lazy(() => import('@/features/settlements/pages/SettlementsPage'));
+const BroadcastsPage = lazy(() => import('@/features/broadcasts/pages/BroadcastsPage'));
 
 const soon = (path, title) => ({ path, element: <ComingSoonPage key={path} title={title} /> });
 
@@ -112,7 +113,9 @@ export const routes = [
                   // The business's own money (backend finance routes are super admin only).
                   { path: 'finance', element: <FinancePage /> },
                   // Razorpay payouts to the bank (backend settlement routes are super admin only).
-                  { path: 'settlements', element: <SettlementsPage /> }
+                  { path: 'settlements', element: <SettlementsPage /> },
+                  // Telegram messages to every player (backend broadcast routes are super admin only).
+                  { path: 'broadcasts', element: <BroadcastsPage /> }
                 ]
               },
               soon('*', 'Page not found')

@@ -6,6 +6,7 @@ import {
   Landmark,
   LayoutDashboard,
   ListOrdered,
+  Megaphone,
   ReceiptText,
   ShieldCheck,
   Swords,
@@ -54,7 +55,14 @@ export const ADMIN_NAV = [
     group: 'Community',
     items: [
       { label: 'Players', to: '/admin/players', icon: Users, text: 'Profiles, game IDs and bans.' },
-      { label: 'Referrals', to: '/admin/referrals', icon: Gift, text: 'Referral rewards and their state.' }
+      { label: 'Referrals', to: '/admin/referrals', icon: Gift, text: 'Referral rewards and their state.' },
+      {
+        label: 'Broadcasts',
+        to: '/admin/broadcasts',
+        icon: Megaphone,
+        roles: ['super_admin'],
+        text: 'One Telegram message to every player.'
+      }
     ]
   },
   {

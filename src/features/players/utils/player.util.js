@@ -39,6 +39,7 @@ export const ACTION_LABEL = {
   'user.upi_updated': 'UPI changed',
   'user.banned': 'Banned',
   'user.unbanned': 'Unbanned',
+  'user.messaged': 'Message sent',
   'match.registered': 'Joined a match',
   'match.registration_cancelled': 'Match entry cancelled',
   'match.team_settled': 'Match result settled',

@@ -6,6 +6,7 @@ import {
   Gift,
   History,
   Loader2,
+  MessageSquare,
   ReceiptText,
   RefreshCw,
   ShieldCheck,
@@ -14,11 +15,14 @@ import {
   Wallet
 } from 'lucide-react';
 import { useState } from 'react';
+import { useSelector } from 'react-redux';
 import { Link } from 'react-router-dom';
 
 import Pagination from '@/features/admin/components/Pagination';
 import Panel from '@/features/admin/components/Panel';
 import { EmptyState, ErrorState, LoadingState } from '@/features/admin/components/States';
+import { selectIsSuperAdmin } from '@/features/auth/authSlice';
+import PlayerMessageDialog from '@/features/broadcasts/components/PlayerMessageDialog';
 import { formatDateTime, formatShort } from '@/features/matches/utils/format';
 import { CopyText } from '@/features/payments/components/PaymentParts';
 import ReferralStatus from '@/features/referrals/components/ReferralStatus';
@@ -43,11 +47,14 @@ const WALLET_ORDER = ['user_cash', 'user_bonus'];
 /**
  * One player (GET /app/user/:id): who they are, their wallets, referrals,
  * game profiles and everything that happened to their account, plus ban /
- * unban. The body scrolls inside the panel.
+ * unban and, for super admins, a Telegram message. The body scrolls inside
+ * the panel.
  */
 export default function PlayerDetail({ playerId, onFlash, className = '' }) {
   const { data: p, error, isLoading, isFetching, refetch } = useGetPlayerQuery(playerId, { skip: !playerId });
   const [dialog, setDialog] = useState(null);
+  // The backend refuses messages from other admins.
+  const canMessage = useSelector(selectIsSuperAdmin);
 
   if (!playerId) {
     return (
@@ -88,7 +95,7 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
         <div className="divide-y divide-line text-[0.8125rem]">
           {/* Identity */}
           <div className="space-y-3 p-4">
-            <div className="flex items-start gap-3">
+            <div className="flex flex-wrap items-start gap-3">
               <span
                 className={`grid h-12 w-12 shrink-0 place-items-center font-display text-lg font-bold ${
                   p.isBanned ? 'bg-brand/15 text-brand' : 'brand-gradient text-white'
@@ -96,7 +103,7 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
               >
                 {playerInitials(p)}
               </span>
-              <div className="min-w-0 flex-1">
+              <div className="min-w-40 flex-1">
                 <p className="truncate font-display text-2xl leading-none font-bold tracking-wide uppercase">{playerName(p) ?? 'Player'}</p>
                 <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted">
                   {playerHandle(p) && <span>{playerHandle(p)}</span>}
@@ -105,6 +112,15 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
                   </span>
                 </p>
               </div>
+              {canMessage && (
+                <button
+                  type="button"
+                  onClick={() => setDialog('message')}
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 border border-line px-3 font-display text-xs font-bold tracking-wide uppercase hover:border-brand hover:text-brand"
+                >
+                  <MessageSquare size={15} /> Message
+                </button>
+              )}
               {p.isBanned ? (
                 <button
                   type="button"
@@ -224,6 +240,7 @@ export default function PlayerDetail({ playerId, onFlash, className = '' }) {
 
           {dialog === 'ban' && <BanDialog player={p} open onClose={() => setDialog(null)} onDone={done} />}
           {dialog === 'unban' && <UnbanDialog player={p} open onClose={() => setDialog(null)} onDone={done} />}
+          {dialog === 'message' && <PlayerMessageDialog player={p} open onClose={() => setDialog(null)} onDone={done} />}
         </div>
       ) : null}
     </Panel>
@@ -335,6 +352,7 @@ function Activity({ playerId }) {
                   <span className="text-muted">{c.field}:</span> {changeValue(c.oldValue)} → {changeValue(c.newValue)}
                 </p>
               ))}
+              {a.action === 'user.messaged' && a.metadata?.title && <p className="truncate text-xs text-muted">“{String(a.metadata.title)}”</p>}
               {a.metadata?.reason && <p className="truncate text-xs text-muted">“{String(a.metadata.reason)}”</p>}
             </li>
           ))}
