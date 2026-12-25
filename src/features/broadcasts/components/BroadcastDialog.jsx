@@ -7,9 +7,10 @@ import { useListPlayersQuery } from '@/features/players/api/playersApi';
 import Button from '@/shared/components/ui/Button';
 
 import { useStartBroadcastMutation } from '../api/broadcastsApi';
-import { EMPTY_MESSAGE, mediaOf, messageErrors, newBroadcastKey, playersText, sendingTime, startErrorText, toContent } from '../config/broadcast.config';
+import { EMPTY_MESSAGE, mediaOf, messageErrors, newBroadcastKey, playersText, sendingTime, startErrorText, toContent, toForm } from '../config/broadcast.config';
 import MessageFields from './MessageFields';
 import MessagePreview from './MessagePreview';
+import TemplatePicker from './TemplatePicker';
 
 // A double click on "Check message" must not land on "Send" and reach everyone.
 const SEND_AFTER_MS = 1000;
@@ -17,14 +18,15 @@ const SEND_AFTER_MS = 1000;
 /**
  * New broadcast: write it, then check it and send. The idempotency key is
  * fixed for the dialog's life, so a double click or a retry after a network
- * error starts one broadcast.
+ * error starts one broadcast. With a `template` (an earlier broadcast) the
+ * form starts filled in, to send it again.
  */
-export default function BroadcastDialog({ open, busyWith, onClose, onDone }) {
+export default function BroadcastDialog({ open, template = null, busyWith, onClose, onDone }) {
   const [start, { isLoading, error, reset }] = useStartBroadcastMutation();
   // Same players the server will count; only the total is used.
   const { data: players } = useListPlayersQuery({ banned: 'false', page: 1, limit: 1 }, { refetchOnMountOrArgChange: true });
   const [key] = useState(newBroadcastKey);
-  const [form, setForm] = useState(EMPTY_MESSAGE);
+  const [form, setForm] = useState(() => (template ? toForm(template) : EMPTY_MESSAGE));
   const [touched, setTouched] = useState(false);
   const [checking, setChecking] = useState(false);
   const [canSend, setCanSend] = useState(false);
@@ -42,6 +44,11 @@ export default function BroadcastDialog({ open, busyWith, onClose, onDone }) {
   const preview = { ...form, ...mediaOf(form) };
   const count = players?.pagination?.totalDocs ?? null;
   const everyone = count === null ? 'every player' : playersText(count);
+
+  const change = (patch) => {
+    if (error) reset();
+    setForm((f) => ({ ...f, ...patch }));
+  };
 
   const check = (e) => {
     e.preventDefault();
@@ -64,7 +71,7 @@ export default function BroadcastDialog({ open, busyWith, onClose, onDone }) {
       busy={isLoading}
       dismissible={false}
       size={checking ? 'max-w-lg' : 'max-w-4xl'}
-      title={checking ? 'Check and send' : 'New broadcast'}
+      title={checking ? 'Check and send' : template ? 'Send again' : 'New broadcast'}
       icon={Megaphone}
       footer={
         checking ? (
@@ -107,21 +114,15 @@ export default function BroadcastDialog({ open, busyWith, onClose, onDone }) {
                 Only one can run at a time. Write this one now and send it when “{busyWith.title}” has finished.
               </FormAlert>
             )}
-            <MessageFields
-              id="bc"
-              form={form}
-              errors={touched ? errors : {}}
-              onChange={(patch) => {
-                if (error) reset();
-                setForm((f) => ({ ...f, ...patch }));
-              }}
-            />
+            {!template && <TemplatePicker id="bc-template" form={form} onPick={change} />}
+            <MessageFields id="bc" form={form} errors={touched ? errors : {}} onChange={change} />
           </form>
           <aside className="min-w-0">
             <p className="mb-1 font-display text-base font-semibold tracking-wide uppercase">Preview</p>
             <MessagePreview content={preview} />
             <p className="mt-3 text-xs text-muted">
               To see it on your own phone first, open your player account under Players and use Message.
+              {!template && ' You can then pick that message here under “Start from”.'}
             </p>
           </aside>
         </div>

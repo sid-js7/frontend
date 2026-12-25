@@ -96,7 +96,21 @@ export const broadcastsApi = api.injectEndpoints({
     sendPlayerMessage: build.mutation({
       query: ({ id, body }) => ({ url: `/app/user/${idPath(id)}/message`, method: 'POST', body, timeout: SEND_TIMEOUT_MS }),
       transformResponse: unwrap,
-      invalidatesTags: (_r, _e, { id }) => [{ type: 'PlayerActivity', id }]
+      invalidatesTags: (_r, _e, { id }) => [{ type: 'PlayerActivity', id }],
+      async onQueryStarted({ body }, { dispatch, queryFulfilled }) {
+        try {
+          await queryFulfilled;
+          dispatch(broadcastsApi.util.upsertQueryData('lastPlayerMessage', undefined, body));
+        } catch {
+          /* shown in the dialog */
+        }
+      }
+    }),
+
+    /** Content of the last message sent to one player from this tab, to reuse it. Not on the server; gone after a reload or sign-out. */
+    lastPlayerMessage: build.query({
+      queryFn: () => ({ data: null }),
+      keepUnusedDataFor: Infinity
     })
   })
 });
@@ -107,5 +121,6 @@ export const {
   useListBroadcastPlayersQuery,
   useStartBroadcastMutation,
   useCancelBroadcastMutation,
+  useLastPlayerMessageQuery,
   useSendPlayerMessageMutation
 } = broadcastsApi;

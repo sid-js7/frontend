@@ -54,6 +54,7 @@ src/
                   /app/broadcast): title, text, optional image link or video ID (from the bot) and link buttons, with a preview; follow the
                   progress, stop it, and see who received it, who blocked the bot and who failed
                   (GET /app/broadcast/:id/players). Each form sends a fixed idempotencyKey, so a double submit sends once.
+                  Send again on a broadcast, and Start from in the form, fill it from an earlier message.
                   The Message button on a player (POST /app/user/:id/message) uses the same form. Pictures from
                   other sites can't be shown in the production preview (Content-Security-Policy), only opened.
     staff/        /admin/staff (super admin only) — add admins, disable/enable admin accounts

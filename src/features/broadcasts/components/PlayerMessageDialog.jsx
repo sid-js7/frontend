@@ -10,6 +10,7 @@ import { useSendPlayerMessageMutation } from '../api/broadcastsApi';
 import { EMPTY_MESSAGE, mediaOf, messageErrors, sendErrorText, toContent } from '../config/broadcast.config';
 import MessageFields from './MessageFields';
 import MessagePreview from './MessagePreview';
+import TemplatePicker from './TemplatePicker';
 
 /** Sends one player a Telegram message and waits until Telegram has it. */
 export default function PlayerMessageDialog({ player, open, onClose, onDone }) {
@@ -20,6 +21,11 @@ export default function PlayerMessageDialog({ player, open, onClose, onDone }) {
   const sending = useRef(false);
   const errors = messageErrors(form);
   const name = playerName(player) ?? 'Player';
+
+  const change = (patch) => {
+    if (error) reset();
+    setForm((f) => ({ ...f, ...patch }));
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -61,16 +67,8 @@ export default function PlayerMessageDialog({ player, open, onClose, onDone }) {
         <form id="player-message" onSubmit={submit} noValidate className="min-w-0 space-y-4">
           <p className="text-sm text-muted">The bot sends this to {name} on Telegram. It can’t be taken back.</p>
           {error && <FormAlert title="Not sent">{sendErrorText(error)}</FormAlert>}
-          <MessageFields
-            id="pm"
-            form={form}
-            errors={touched ? errors : {}}
-            disabled={isLoading}
-            onChange={(patch) => {
-              if (error) reset();
-              setForm((f) => ({ ...f, ...patch }));
-            }}
-          />
+          <TemplatePicker id="pm-template" form={form} onPick={change} disabled={isLoading} />
+          <MessageFields id="pm" form={form} errors={touched ? errors : {}} disabled={isLoading} onChange={change} />
         </form>
         <PreviewColumn content={form} />
       </div>

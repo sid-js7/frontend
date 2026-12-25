@@ -1,4 +1,4 @@
-import { Ban, CircleStop, Loader2, Megaphone, RefreshCw } from 'lucide-react';
+import { Ban, CircleStop, Loader2, Megaphone, RefreshCw, Repeat } from 'lucide-react';
 import { useState } from 'react';
 
 import Modal from '@/features/admin/components/Modal';
@@ -20,7 +20,7 @@ import MessagePreview from './MessagePreview';
 const POLL_MS = 3000;
 
 /** One broadcast (GET /app/broadcast/:id): progress, who got it, and content. Follows it live while it is being sent. */
-export default function BroadcastDetail({ broadcastId, onFlash, className = '' }) {
+export default function BroadcastDetail({ broadcastId, onFlash, onSendAgain, className = '' }) {
   const [live, setLive] = useState(true);
   const {
     data: b,
@@ -81,15 +81,13 @@ export default function BroadcastDetail({ broadcastId, onFlash, className = '' }
             </p>
           )}
 
-          {sending && (
-            <button
-              type="button"
-              onClick={() => setStopping(true)}
-              className="inline-flex h-10 w-full items-center justify-center gap-1.5 border border-line px-4 font-display text-sm font-bold tracking-wide uppercase hover:border-brand hover:text-brand"
-            >
-              <CircleStop size={16} /> Stop sending
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => (sending ? setStopping(true) : onSendAgain(b))}
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 border border-line px-4 font-display text-sm font-bold tracking-wide uppercase hover:border-brand hover:text-brand"
+          >
+            {sending ? <CircleStop size={16} /> : <Repeat size={16} />} {sending ? 'Stop sending' : 'Send again'}
+          </button>
 
           <dl>
             <Fact label="Started" value={formatDateTime(b.createdAt)} />

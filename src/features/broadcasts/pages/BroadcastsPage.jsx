@@ -26,7 +26,7 @@ const POLL_MS = 5000;
 /**
  * Broadcasts (super admin only): one Telegram message to every player.
  * Start one, follow it while it is sent, stop it, and look back at earlier
- * ones. The filter and the open broadcast live in the URL (?status=, ?id=).
+ * ones, or send one again. The filter and the open broadcast live in the URL (?status=, ?id=).
  */
 export default function BroadcastsPage() {
   const [params, setParams] = useSearchParams();
@@ -38,7 +38,8 @@ export default function BroadcastsPage() {
   useScrollTopOnPick(selected);
 
   const [flash, setFlash] = useState(null);
-  const [writing, setWriting] = useState(false);
+  // null = closed; { template } = the form, filled from that broadcast if any.
+  const [writing, setWriting] = useState(null);
 
   // Polls only while something in the list is being sent.
   const [live, setLive] = useState(false);
@@ -62,7 +63,7 @@ export default function BroadcastsPage() {
   };
 
   const started = (b) => {
-    setWriting(false);
+    setWriting(null);
     setFlash(null);
     // Its detail opens and shows the progress.
     update({ id: b._id, status: '' });
@@ -80,7 +81,7 @@ export default function BroadcastsPage() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <ButtonGroup label="Broadcast status" options={STATUS_FILTERS} value={status} onChange={(v) => update({ status: v })} />
-          <Button size="sm" onClick={() => setWriting(true)}>
+          <Button size="sm" onClick={() => setWriting({ template: null })}>
             <Plus size={16} /> New broadcast
           </Button>
         </div>
@@ -148,11 +149,14 @@ export default function BroadcastsPage() {
           key={selected ?? 'none'}
           broadcastId={selected}
           onFlash={(f) => setFlash(toFlash(f))}
+          onSendAgain={(template) => setWriting({ template })}
           className={`min-h-80 lg:col-span-5 lg:min-h-0 ${selected ? '' : 'max-lg:hidden'}`}
         />
       </div>
 
-      {writing && <BroadcastDialog open busyWith={running} onClose={() => setWriting(false)} onDone={started} />}
+      {writing && (
+        <BroadcastDialog open template={writing.template} busyWith={running} onClose={() => setWriting(null)} onDone={started} />
+      )}
     </div>
   );
 }

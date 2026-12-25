@@ -50,6 +50,16 @@ export const newButton = () => ({ key: ++rowId, text: '', url: '' });
 
 export const EMPTY_MESSAGE = { title: '', message: '', media: 'none', imageUrl: '', videoFileId: '', buttons: [] };
 
+/** An earlier message (a broadcast, or content as sent) back in the form, to send again or change. */
+export const toForm = ({ title, message, imageUrl, videoFileId, buttons }) => ({
+  title,
+  message,
+  media: videoFileId ? 'video' : imageUrl ? 'image' : 'none',
+  imageUrl: imageUrl ?? '',
+  videoFileId: videoFileId ?? '',
+  buttons: (buttons ?? []).map(({ text, url }) => ({ ...newButton(), text, url }))
+});
+
 export const MEDIA_OPTIONS = [
   { value: 'none', label: 'None' },
   { value: 'image', label: 'Image' },
